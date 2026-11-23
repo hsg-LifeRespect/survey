@@ -183,14 +183,10 @@ var linkNums = Common.linkNums; /* 전화번호 링크 (공통 파일) */
 
 Common.initFs(); /* 글자 크기 (공통 파일) */
 
-/* 통계(GoatCounter)는 공통 파일(shared/config.js의 GC_CODE)이 켭니다. 여기서는 안내 문구만 보여 줍니다. */
+/* 통계는 공통 파일(shared/config.js의 GC_CODE)이 켭니다. 통계가 켜져 있을 때만 "이용 통계만 수집됩니다" 문구를 보여 줍니다. */
 function loadStats() {
   if (!Common.statsOn) return;
   document.querySelectorAll(".stats-note").forEach(function (el) { el.hidden = false; });
-  var p = document.createElement("p");
-  p.textContent = "쿠키를 쓰지 않습니다. 답변과 점수는 통계로 보내지 않습니다.";
-  var f = document.querySelector("footer");
-  if (f) f.appendChild(p);
 }
 
 /* 통계 보내기, 전화 버튼 집계, 사이트 이동 집계는 모두 공통 파일(shared/common.js)이 처리합니다.
@@ -377,6 +373,18 @@ function goNext(my) {
   }, 150);
 }
 
+/* 쉬어 가기 카드: 구름이와 이야기하기(챗봇) · 숨쉼 */
+function restHtml() {
+  var cloud = '<svg viewBox="0 0 120 84" aria-hidden="true"><g class="gu-b"><ellipse cx="60" cy="56" rx="50" ry="22"/><circle cx="40" cy="42" r="22"/><circle cx="70" cy="34" r="27"/><circle cx="92" cy="48" r="16"/></g><ellipse class="gu-e" cx="50" cy="52" rx="3.4" ry="4"/><ellipse class="gu-e" cx="72" cy="52" rx="3.4" ry="4"/><path class="gu-m" d="M56 60 Q61 64.5 66 60"/><circle class="gu-c" cx="41" cy="60" r="5"/><circle class="gu-c" cx="81" cy="60" r="5"/></svg>';
+  var petals = "";
+  for (var i = 0; i < 6; i++) petals += '<ellipse cx="40" cy="22" rx="10" ry="16" transform="rotate(' + (i * 60) + ' 40 40)"/>';
+  var flower = '<svg viewBox="0 0 80 80" aria-hidden="true"><g class="fl-p">' + petals + '</g><circle class="fl-c" cx="40" cy="40" r="9"/></svg>';
+  return '<div class="rest"><h3>잠깐 쉬어 가고 싶다면</h3><p>마음을 조금 가볍게 할 수 있는 곳이 있어요. 마음이 가는 쪽을 골라 보세요.</p><div class="rest-opts">' +
+    '<a class="rest-opt" data-go="chat" data-from="maeum-result" href="../chat/?ref=maeum-result"><span class="rest-ic">' + cloud + '</span><span class="rest-tx"><b>구름이와 이야기하기</b><small>지금 마음을 고르면, 쉬어 갈 방법을 함께 찾아 줘요</small></span><span class="rest-go" aria-hidden="true">→</span></a>' +
+    '<a class="rest-opt" data-go="shim" data-from="maeum-result" href="../shim/?ref=maeum-result"><span class="rest-ic">' + flower + '</span><span class="rest-tx"><b>숨쉼에서 쉬어 가기</b><small>꽃을 따라 숨 고르기, 마음 카드, OX 퀴즈</small></span><span class="rest-go" aria-hidden="true">→</span></a>' +
+    "</div></div>";
+}
+
 function renderResult() {
   clearTimeout(advTimer);
   document.body.classList.remove("quiz-mode");
@@ -402,6 +410,9 @@ function renderResult() {
   setMood(mood);
   var riskBox = (risk || t.alwaysCrisis) ?
     '<div class="crisis"><b>' + (t.crisisTitle || "마지막 문항에 응답하신 내용이 마음에 걸립니다") + '</b><span>죽고 싶거나 스스로를 해치고 싶은 생각이 든다면, 점수와 상관없이 지금 바로 누군가에게 알려 주세요.</span>' + contactSpans() + '' + emergencySpan() + '</div>' : "";
+  /* 결과가 심하지 않을 때(가장 높은 단계 근처가 아니고, 위기 안내가 없을 때)만 쉬어 가기 카드를 보여 줍니다. 마음 안전 점검(sbq)에는 보이지 않습니다. */
+  var mild = !risk && !t.alwaysCrisis && sev / (t.levels.length - 1) < 0.7;
+  var restCard = mild ? restHtml() : "";
   var others = ORDER.filter(function (x) { return x !== state.id; }).map(function (x) {
     return '<button class="btn" type="button" data-test="' + x + '">' + TESTS[x].name + "</button>";
   }).join("");
@@ -410,7 +421,7 @@ function renderResult() {
     '<div class="score-row">' + (t.hideScore ? "" : '<span class="score">' + shown + " <small>" + unit + "</small></span>") + '<span class="level">' + lv.name + "</span></div>" +
     '<div class="scale" aria-hidden="true">' + segs + '</div><div class="scale-labels" aria-hidden="true">' + labs + "</div>" +
     '<p class="advice">' + lv.text + "</p>" + (t.note ? '<p class="note">' + t.note + "</p>" : "") + riskBox +
-    '<div class="todo"><h3>오늘 해 볼 일</h3><ul>' + ACTIONS[state.id][lvIdx].map(function (a) { return "<li>" + a + "</li>"; }).join("") + '</ul><p class="sister-link"><a data-go="shim" data-from="maeum-result" href="../shim/?ref=maeum-result">숨 고르기 1분 해 보기 →</a></p></div>' +
+    '<div class="todo"><h3>오늘 해 볼 일</h3><ul>' + ACTIONS[state.id][lvIdx].map(function (a) { return "<li>" + a + "</li>"; }).join("") + '</ul></div>' + restCard +
     '<div class="contact"><h3>' + (concern ? "전문가와 이야기해 보고 싶다면" : "필요할 때 언제든 이용하세요") + "</h3>" +
     "<p>번호를 누르면 바로 전화를 걸 수 있습니다.</p>" +
     contactRows() +

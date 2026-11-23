@@ -3,7 +3,7 @@
    고른 답은 어디에도 저장하거나 보내지 않습니다. 통계는 시작, 연습 시작·완료, 끝까지 온 횟수, 도움받기 버튼만 셉니다. */
 (function () {
   var C = window.Common, CFG = window.SITE_CONFIG, D = window.CHAT;
-  var BUILD = "20261119a";
+  var BUILD = "20261120a";
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var stage = document.getElementById("stage"), bar = document.getElementById("bar"), backB = document.getElementById("back");
   var hist = [], tok = 0, timers = [], raf = 0, practice = null;

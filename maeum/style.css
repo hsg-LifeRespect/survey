@@ -287,3 +287,25 @@ body.quiz-mode .sister, body.result-mode .sister { display: none; }
 
 .crisis .when { display: block; font-style: normal; font-size: .86em; opacity: .85; margin-top: 4px; }
 .contact .row small { display: block; color: var(--muted); font-size: .86em; }
+
+/* 검진 결과: 잠깐 쉬어 가기 카드 (결과가 심하지 않을 때만) */
+.rest { margin-top: 22px; padding: 18px; border-radius: 20px; background: linear-gradient(160deg, var(--accent-soft), var(--card) 85%); border: 1px solid var(--line); }
+.rest h3 { font-size: 1.1rem; margin-bottom: 4px; }
+.rest > p { color: var(--muted); font-size: .92rem; margin-bottom: 12px; }
+.rest-opts { display: grid; gap: 10px; }
+.rest-opt { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+  color: var(--fg); text-decoration: none; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.rest-opt:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(47, 134, 214, .14); border-color: var(--accent); }
+.rest-opt:active { transform: scale(.98); }
+.rest-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--bg); }
+.rest-ic svg { width: 44px; overflow: visible; }
+.rest .gu-b { fill: var(--cloud); filter: drop-shadow(0 3px 4px rgba(60, 100, 140, .18)); }
+.rest .gu-e { fill: var(--fg); } .rest .gu-m { fill: none; stroke: var(--fg); stroke-width: 2.6; stroke-linecap: round; } .rest .gu-c { fill: #f4a3a8; opacity: .6; }
+.rest .fl-p { fill: #f6b9c0; } .rest .fl-c { fill: #f5cf7a; }
+.rest-opt:hover .rest-ic svg { animation: restBob 1.6s ease-in-out infinite; }
+@keyframes restBob { 50% { transform: translateY(-3px); } }
+.rest-tx { display: grid; gap: 2px; min-width: 0; }
+.rest-tx b { font-family: var(--f-display); font-weight: 400; font-size: 1.04rem; word-break: keep-all; }
+.rest-tx small { color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.rest-go { color: var(--accent); font-size: 1.2rem; }
+@media (prefers-reduced-motion: reduce) { .rest-opt, .rest-opt:hover .rest-ic svg { transition: none; animation: none; transform: none; } }

@@ -1,6 +1,6 @@
 (function () {
   var C = window.Common, S = window.SHIM, I = window.Illus;
-  var BUILD = "20261119a";
+  var BUILD = "20261120a";
   S.CARDS = S.CARDS || []; S.CARD_CATS = S.CARD_CATS || { all: "전체" }; S.WALKS = S.WALKS || []; S.MYTHS = S.MYTHS || [];
   S.MESSAGES = S.MESSAGES && S.MESSAGES.length ? S.MESSAGES : [{ t: "잠깐 쉬어 가요", em: "쉬어" }];
   var app = document.getElementById("app"), esc = C.esc;
@@ -12,7 +12,7 @@
   C.initFs();
   document.getElementById("help").innerHTML = C.crisisHtml();
   document.getElementById("foot").innerHTML = "<p>" + esc(S.FOOT) + "</p>" +
-    "<p>화면 버전 " + BUILD + "</p>" + (C.statsOn ? "<p>방문 수와 버튼을 누른 횟수만 통계로 집계합니다. 이름, 연락처, 답변은 수집하지 않습니다. 글자 크기 설정은 이 기기에만 저장됩니다.</p>" : "");
+    "<p>화면 버전 " + BUILD + "</p>" + (C.statsOn ? "<p>이용 통계만 수집됩니다. 이름, 연락처, 답변은 수집하지 않습니다.</p>" : "");
   C.linkNums(document.getElementById("help"));
 
   var timer = null, wake = null, msgTimer = null, cardTimer = null, navTok = 0;
@@ -307,10 +307,37 @@
     var meta = [w.area, w.distance, w.time].filter(Boolean).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + (w.level ? '<span class="lv">' + esc(w.level) + "</span>" : "");
     var dl = [["이렇게 걸어 보세요", w.tip], ["가는 방법", w.how], ["주의할 점", w.caution]].filter(function (x) { return x[1]; })
       .map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("");
-    return '<article class="wcard" style="--i:' + i + '">' + (w.img ? '<img class="wimg" src="' + esc(w.img) + '" alt="' + esc(w.name) + ' 사진" loading="lazy">' : "") +
-      '<div class="wbody"><h3>' + esc(w.name) + '</h3><div class="wmeta">' + meta + "</div>" +
-      (w.tags && w.tags.length ? '<div class="wtags">' + w.tags.map(function (x) { return "#" + esc(x); }).join(" ") + "</div>" : "") +
-      (w.intro ? '<p class="intro">' + esc(w.intro) + "</p>" : "") + (dl ? "<dl>" + dl + "</dl>" : "") +
+    /* 코스: 2개 이상이면 전환 버튼(탭)으로 하나씩 보여 줍니다. */
+    var cs = w.courses || [], courses = "";
+    if (cs.length === 1) courses = '<p class="wcdesc">' + esc(cs[0].desc) + "</p>";
+    else if (cs.length > 1) {
+      courses = '<div class="wtabs" role="tablist" aria-label="코스 고르기">' + cs.map(function (c, k) {
+        return '<button type="button" role="tab" id="wt' + i + "-" + k + '" aria-controls="wp' + i + '" aria-selected="' + (k === 0) + '" data-wc="' + i + "-" + k + '">' + esc(c.name) + "</button>";
+      }).join("") + '</div><p class="wcdesc" id="wp' + i + '" role="tabpanel" aria-live="polite" aria-labelledby="wt' + i + '-0">' + esc(cs[0].desc) + "</p>";
+    }
+    /* 운영 시간: 오늘이 속한 달의 시간을 접힌 안내에 바로 보여 줍니다. */
+    var mon = new Date().getMonth() + 1, today = "";
+    var hrs = (w.hours || []).map(function (h) {
+      if (typeof h === "string") return "<span>" + esc(h) + "</span>";
+      var inR = h.from <= h.to ? (mon >= h.from && mon <= h.to) : (mon >= h.from || mon <= h.to);
+      if (inR) today = h.text.replace(/^매일\s*/, "");
+      return "<span" + (inR ? ' class="now"' : "") + ">" + esc(h.months) + " " + esc(h.text) + "</span>";
+    }).join("");
+    var lines = function (arr) { return (arr || []).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join(""); };
+    /* 관광 문의 번호는 a.wtel 로 만들어 상담 전화 통계(a.num)에 섞이지 않게 합니다. */
+    var tels = (w.tel || []).map(function (t) {
+      return '<span>' + esc(t.label) + ' <a class="wtel" href="tel:' + esc(t.num.replace(/\D/g, "")) + '">' + esc(t.num) + "</a></span>";
+    }).join("");
+    var info = [["운영 시간", hrs], ["이용 요금", lines(w.fee)], ["문의", tels], ["주소", w.addr ? "<span>" + esc(w.addr) + "</span>" : ""]]
+      .filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("");
+    var sum = [today ? "오늘 " + esc(today) : "", (w.fee && w.fee[0]) ? esc(w.fee[0]) : ""].filter(Boolean).join(" · ");
+    var head = [w.area, w.distance, w.time].filter(Boolean).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("");
+    return '<article class="wcard" style="--i:' + i + '">' + (w.img ? '<img class="wimg" src="' + esc(w.img) + '" alt="' + esc(w.imgAlt || (w.name + " 사진")) + '" loading="lazy" width="830" height="400">' : "") +
+      '<div class="wbody"><div class="whead"><h3>' + esc(w.name) + "</h3>" + (w.level ? '<span class="lv">' + esc(w.level) + "</span>" : "") + "</div>" +
+      (head ? '<p class="wline">' + head + "</p>" : "") +
+      (w.intro ? '<p class="intro">' + esc(w.intro) + (w.tags && w.tags.length ? ' <span class="wtags">' + w.tags.map(function (x) { return "#" + esc(x); }).join(" ") + "</span>" : "") + "</p>" : "") +
+      courses + (dl ? "<dl>" + dl + "</dl>" : "") +
+      (info ? '<details class="winfo"><summary><b>이용 안내</b>' + (sum ? "<span>" + sum + "</span>" : "") + '</summary><dl>' + info + "</dl></details>" : "") +
       '<div class="actions">' + (w.map ? '<a class="btn" target="_blank" rel="noopener" data-walk="' + i + '" href="' + esc(w.map) + '">지도 보기</a>' : "") +
       '<a class="btn primary" href="#breath">걸으며 숨 고르기</a></div></div></article>';
   }
@@ -328,6 +355,16 @@
       (S.WALKS.length ? '<div class="walks">' + S.WALKS.map(walkHtml).join("") + "</div>"
         : '<div class="walks">' + walkGhost() + '</div><p class="wnote">' + esc(S.WALK_EMPTY) + "</p>") + "</section>",
       function () {
+        app.querySelectorAll("[data-wc]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var parts = b.dataset.wc.split("-"), w = S.WALKS[parts[0]], c = w.courses[parts[1]];
+            var tabs = b.parentNode.querySelectorAll("[data-wc]");
+            tabs.forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
+            var pnl = document.getElementById("wp" + parts[0]);
+            pnl.setAttribute("aria-labelledby", b.id); pnl.classList.remove("swap"); void pnl.offsetWidth; pnl.classList.add("swap");
+            pnl.textContent = c.desc;
+          });
+        });
         app.querySelectorAll("a[data-walk]").forEach(function (a) {
           a.addEventListener("click", function () { C.trackOnce("walk-map-" + a.dataset.walk, "산책길 지도 열기 · " + (S.WALKS[a.dataset.walk] || {}).name); });
         });
