@@ -1,6 +1,6 @@
 (function () {
   var C = window.Common, S = window.SHIM, I = window.Illus, SND = C.sound;
-  var BUILD = "20261224e"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
+  var BUILD = "20261224f"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
   S.CARDS = S.CARDS || []; S.CARD_CATS = S.CARD_CATS || { all: "전체" }; S.MYTHS = S.MYTHS || [];
   S.MESSAGES = S.MESSAGES && S.MESSAGES.length ? S.MESSAGES : [{ t: "잠깐 쉬어 가요", em: "쉬어" }];
   var app = document.getElementById("app"), esc = C.esc;
@@ -8,59 +8,56 @@
 
   /* 머리말·꼬리말 */
   document.documentElement.setAttribute("data-build", BUILD);
-  C.mountTop();
+  /* 숨 고르는 중에 도움받기 창을 열면 잠깐 멈추고, 닫으면 이어서 합니다 */
+  var hold = null, wasHeld = false;
+  C.mountTop({ onHelpOpen: function () { if (hold) { wasHeld = hold.paused(); hold.pause(true); } }, onHelpClose: function () { if (hold && !wasHeld) hold.pause(false); } });
   document.getElementById("help").innerHTML = C.helpHtml({ fold: true });
   document.getElementById("foot").innerHTML = "<p>" + esc(S.FOOT) + "</p>" +
-    (C.statsOn ? "<p>이용 통계만 수집됩니다. 이름, 연락처, 답변은 수집하지 않습니다.</p>" : "") +
-    '<p><a class="textlink" data-go="home" data-from="shim-home" href="../?from=shim-home">횡성 마음 쉼터 처음 화면으로</a></p>';
+    (C.statsOn ? "<p>이용 통계만 수집됩니다. 이름, 연락처, 답변은 수집하지 않습니다.</p>" : "");
 
-  var timer = null, wake = null, msgTimer = null, cardTimer = null, navTok = 0, quickSound = false;
+  var N = C.nav; /* 바로 이전 화면으로 가는 기록 (공통 파일) */
+  var timer = null, wake = null, msgTimer = null, cardTimer = null, navTok = 0;
   function view(v) { document.body.setAttribute("data-view", v); }
-  function cleanup(keepSound) {
-    if (!keepSound) SND.stop(true);
-    document.onkeydown = null;
+  function cleanup() {
+    SND.stop(true);
+    document.onkeydown = null; hold = null;
     clearInterval(timer); timer = null; clearInterval(msgTimer); msgTimer = null; clearTimeout(cardTimer); cardTimer = null;
     document.body.classList.remove("session-mode");
     try { if (wake) wake.release(); } catch (e) {} wake = null;
   }
 
   /* 부드러운 화면 전환: 기존 화면이 사라진 뒤 새 화면이 들어옵니다 */
-  function show(html, bind, dir) {
+  function show(html, bind, dir, y) { /* y: 뒤로 왔을 때 보던 자리 */
     var tok = ++navTok, old = app.firstElementChild, cls = dir === "next" ? "next" : "up";
     function put() {
       if (tok !== navTok) return;
       app.innerHTML = html; C.linkNums(app);
       var p = app.firstElementChild; if (p) p.classList.add("in-" + cls);
-      window.scrollTo(0, 0);
+      window.scrollTo(0, y || 0);
       if (bind) bind();
     }
     if (old && !reduce) { old.classList.add("out-" + cls); setTimeout(put, 200); } else put();
   }
-  function backLink() { return '<a class="back" href="#">← 처음으로</a>'; }
-  function maeumBtn(from, text) { return '<a class="btn" data-go="maeum" data-from="' + from + '" href="../maeum/?from=' + from + '">' + text + "</a>"; }
+  function backLink() { return C.backHtml("#", "숨쉼 첫 화면"); }
 
   /* ---------- 처음 화면 ---------- */
-  function pick(href, pic, name, desc, meta, extra) {
-    return '<a class="pick" href="' + href + '"' + (extra || "") + '><span class="pic">' + pic + '</span><span class="ptx"><span class="pname">' + name + '</span><span class="pdesc">' + desc + '</span>' +
+  function pick(href, pic, name, desc, meta) {
+    return '<a class="pick" href="' + href + '"><span class="pic">' + pic + '</span><span class="ptx"><span class="pname">' + name + '</span><span class="pdesc">' + desc + '</span>' +
       (meta ? '<span class="pmeta">' + meta + "</span>" : "") + '</span><span class="chev" aria-hidden="true"></span></a>';
   }
-  function home() {
+  /* 쉬는 방법만 한 번씩 놓습니다. 구름이와 마음 검진은 사이트 처음 화면에 있으므로 여기에는 바로가기를 두지 않습니다 */
+  function home(y) {
     view("home");
     show(
-      '<div class="in"><section class="hero"><div class="hero-t"><h1>오늘도 고생 많으셨어요,<br><span class="hl">잠깐 쉬어 가요</span></h1>' +
+      '<div class="in"><nav class="backrow" aria-label="이전 화면">' + C.backHtml() + '</nav><section class="hero"><div class="hero-t"><h1>오늘도 고생 많으셨어요,<br><span class="hl">잠깐 쉬어 가요</span></h1>' +
       '<p class="lead">바쁜 하루 속에서 잠깐 마음을 쉬게 하는 곳이에요. 원하는 만큼만 머물다 가세요.</p>' +
-      '<a class="btn act quick" href="#quick">' + I.icon("bloom") + '<span>1분 숨 고르기 바로 시작</span></a>' +
-      '<p class="quick-note">3초 들이쉬고 3초 내쉬어요. 어지럽거나 숨이 가쁘면 바로 멈추고 평소처럼 숨 쉬세요.</p>' +
       '<div class="bubble" id="msg" aria-live="off"></div></div><div class="hero-art">' + I.hero() + "</div></section>" +
       '<nav class="choices-list" aria-label="쉬어 가는 방법">' +
-      pick("../chat/?from=shim-home", I.gu(), "구름이와 이야기하기", "요즘 모습을 고르면, 1분 쉬어 갈 방법이나 이야기할 사람을 함께 찾아 드려요.", "3분 안팎", ' data-go="chat" data-from="shim-home"').replace('class="pic"', 'class="pic p-gu"') +
-      pick("#breath", I.icon("bloom"), "호흡 가이드", "꽃이 활짝 폈다 오므라드는 걸 따라 천천히 숨을 쉬어요." + (SND.ok ? " 잔잔한 물결 소리와 함께할 수도 있어요." : ""), "1분부터") +
+      pick("#breath", I.icon("bloom"), "숨 고르기", "꽃이 활짝 폈다 오므라드는 걸 따라 천천히 숨을 쉬어요." + (SND.ok ? " 잔잔한 물결 소리와 함께할 수도 있어요." : ""), "1분부터") +
       (S.CARDS.length ? pick("#cards", I.icon("heart"), "마음 카드", "공감이 되는 말, 도움이 되는 말이 카드로 계속 나와요. 마음에 드는 건 저장해 두세요.", "넘길 때마다 새로운 한마디") : "") +
       pick("#myth", I.icon("talk"), "마음 건강, 맞을까요?", "흔히 오해하는 마음 건강 이야기를 가볍게 확인해 보세요.", "OX 퀴즈 · " + roundSize() + "문항 · 할 때마다 달라져요") +
       (walkOn() ? pick("#walk", I.icon("walk"), esc(S.WALK_TITLE), esc(S.WALK_DESC), esc(S.WALK_TAG)) : "") +
       "</nav>" +
-      '<div class="sisterbox"><div><b>내 마음 상태가 궁금하다면</b><span>우울·불안·스트레스를 살펴보는 익명 자가검진이에요.</span></div>' +
-      maeumBtn("shim-home", "구름마음 검진") + "</div>" +
       '<div class="garden">' + I.garden() + "</div></div>",
       function () {
         var el = document.getElementById("msg"), i = 0;
@@ -73,44 +70,43 @@
           el.classList.add("fade");
           setTimeout(function () { i++; set(); el.classList.remove("fade"); }, 500);
         }, 5500);
-      });
+      }, "up", y);
   }
 
-  /* ---------- 호흡 가이드 ---------- */
+  /* ---------- 숨 고르기 ----------
+     방법 네 가지와 시간을 고르고 바로 시작합니다. 처음에는 가장 쉬운 '평소처럼 천천히 1분'이 골라져 있어, 열자마자 시작만 눌러도 됩니다. */
   var sel = { id: (S.PRESETS[0] || { id: "rest" }).id, min: (S.PRESETS[0] || { min: 1 }).min };
   function preset(id) { return S.PRESETS.filter(function (x) { return x.id === id; })[0]; }
   function breathSetup(dir) {
     view("breath"); var p = preset(sel.id);
-    show('<section class="panel">' + backLink() + "<h2>호흡 가이드</h2>" +
-      (S.BREATH_INTRO ? '<p class="lead">' + esc(S.BREATH_INTRO) + "</p>" : "") + '<p class="lead">지금 상황에 맞는 걸 골라 보세요.</p>' +
-      '<div class="opts">' + S.PRESETS.map(function (x) {
-        return '<button type="button" class="opt" data-p="' + x.id + '" aria-pressed="' + (x.id === sel.id) + '"><b>' + esc(x.name) + "</b> · " + esc(x.desc) + "<small>" + esc(x.pattern) + "</small></button>";
-      }).join("") + "</div>" +
-      '<div class="label">시간</div><div class="chips">' + [1, 3, 5].map(function (m) {
+    function how(x) { return "<b>" + esc(x.pattern) + "</b><span>" + esc(x.desc) + "</span>"; }
+    show('<section class="panel">' + backLink() + "<h2>숨 고르기</h2>" +
+      '<p class="label" id="bask">지금 상황에 맞는 걸 골라 보세요</p><div class="bways" role="group" aria-labelledby="bask">' + S.PRESETS.map(function (x) {
+        return '<button type="button" class="chip" data-p="' + x.id + '" aria-pressed="' + (x.id === sel.id) + '">' + esc(x.name) + "</button>";
+      }).join("") + '</div><p class="bhow" id="bhow" aria-live="polite">' + how(p) + "</p>" +
+      '<div class="btime"><span class="label" id="btm">시간</span><div class="chips" role="group" aria-labelledby="btm">' + [1, 3, 5].map(function (m) {
         return '<button type="button" class="chip" data-m="' + m + '" aria-pressed="' + (m === sel.min) + '">' + m + "분</button>";
-      }).join("") + "</div>" +
-      '<ul class="ready">' + S.BREATH_READY.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-      '<p class="safe">' + esc((S.BREATH_AIM ? S.BREATH_AIM + " " : "") + S.BREATH_SAFE) + "</p>" +
+      }).join("") + "</div></div>" +
+      '<p class="safe">' + esc(S.BREATH_SAFE) + "</p>" +
       (SND.ok
         ? '<div class="actions start2"><button type="button" class="btn' + (SND.last() === "0" ? "" : " primary") + '" data-snd="1">소리 켜고 시작</button><button type="button" class="btn' + (SND.last() === "0" ? " primary" : "") + '" data-snd="0">소리 없이 시작</button></div>' +
           '<p class="sndnote">잔잔한 물결 소리가 들숨에 밀려오고 날숨에 물러나요. 안 들리면 휴대폰 음량이나 무음 모드를 확인해 주세요.</p>'
-        : '<div class="actions"><button type="button" class="btn primary" data-snd="0">시작하기</button></div>') + "</section>",
+        : '<div class="actions"><button type="button" class="btn primary" data-snd="0">시작하기</button></div>') +
+      '<div class="bmore"><h3>편하게 하려면</h3><ul class="ready">' + S.BREATH_READY.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+      [S.BREATH_INTRO, S.BREATH_AIM, S.BREATH_NOTE].filter(Boolean).map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") + "</div></section>",
       function () {
-        app.querySelectorAll(".opt").forEach(function (b) {
-          b.onclick = function () {
-            sel.id = b.dataset.p; sel.min = preset(sel.id).min;
-            app.querySelectorAll(".opt").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-            app.querySelectorAll(".chip").forEach(function (x) { x.setAttribute("aria-pressed", String(Number(x.dataset.m) === sel.min)); });
-          };
-        });
-        app.querySelectorAll(".chip").forEach(function (b) {
-          b.onclick = function () {
-            sel.min = Number(b.dataset.m);
-            app.querySelectorAll(".chip").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-          };
-        });
+        var ways = app.querySelectorAll("[data-p]"), mins = app.querySelectorAll("[data-m]"), hw = document.getElementById("bhow"), h = 0;
+        /* 고를 때마다 시작 버튼이 밀리지 않게, 가장 긴 설명에 맞춰 칸 높이를 미리 잡아 둡니다 */
+        S.PRESETS.forEach(function (x) { hw.innerHTML = how(x); h = Math.max(h, hw.offsetHeight); });
+        hw.innerHTML = how(p); hw.style.minHeight = h + "px";
+        function mark() {
+          ways.forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.p === sel.id)); });
+          mins.forEach(function (x) { x.setAttribute("aria-pressed", String(Number(x.dataset.m) === sel.min)); });
+        }
+        ways.forEach(function (b) { b.onclick = function () { sel.id = b.dataset.p; sel.min = preset(sel.id).min; hw.innerHTML = how(preset(sel.id)); mark(); }; });
+        mins.forEach(function (b) { b.onclick = function () { sel.min = Number(b.dataset.m); mark(); }; });
         app.querySelectorAll("[data-snd]").forEach(function (b) {
-          b.onclick = function () { if (SND.ok) SND.choose(b.dataset.snd === "1"); session(preset(sel.id), sel.min * 60); };
+          b.onclick = function () { if (timer || N.state().s) return; if (SND.ok) SND.choose(b.dataset.snd === "1"); N.push({ s: 1 }); session(preset(sel.id), sel.min * 60); };
         });
       }, dir);
   }
@@ -137,7 +133,8 @@
         pauseB.onclick = function () { pause(!paused); };
         /* 도중에 소리를 켜면 지금 숨부터 바로 맞춰 울립니다 */
         SND.bind(app.querySelector(".sndb"), function (on) { if (!on) return; sndStat(); if (paused) SND.hold(true); else cur = ""; });
-        document.getElementById("quit").onclick = function () { cleanup(); breathSetup(); };
+        hold = { pause: pause, paused: function () { return paused; } };
+        document.getElementById("quit").onclick = function () { C.back("#breath"); };
         document.addEventListener("visibilitychange", function h() {
           if (!timer) { document.removeEventListener("visibilitychange", h); return; }
           if (document.visibilityState === "hidden" && !paused) pause(true);
@@ -171,56 +168,60 @@
     C.trackOnce("숨쉼 · 호흡 완료 · " + p.name, "호흡 가이드를 끝까지 한 방문 수");
     show('<section class="panel done">' + I.sprout("B") + "<h2>수고하셨어요</h2><p class=\"lead\">" + esc(S.BREATH_DONE) + "</p>" +
       (S.BREATH_CHECK ? '<p class="lead">' + esc(S.BREATH_CHECK) + "</p>" : "") + (S.BREATH_DONE_MORE ? '<p class="lead">' + esc(S.BREATH_DONE_MORE) + "</p>" : "") +
-      '<div class="actions"><button type="button" class="btn primary" id="again">한 번 더</button><a class="btn" href="#myth">OX 퀴즈 해 보기</a>' +
-      maeumBtn("shim-breath-done", "내 마음 검진해 보기") + "</div></section>",
-      function () { document.getElementById("again").onclick = function () { breathSetup(); }; });
+      doneBtns("한 번 더") + "</section>",
+      function () { bindDone(function () { C.back("#breath"); }, 2); });
   }
+  /* 마친 화면의 단추는 두 개뿐입니다: 한 번 더 하기 · 숨쉼 첫 화면으로(n칸 앞) */
+  function doneBtns(again) { return '<div class="actions"><button type="button" class="btn primary" id="again">' + again + '</button><button type="button" class="btn" id="toHome">숨쉼 첫 화면으로</button></div>'; }
+  function bindDone(again, n) { document.getElementById("again").onclick = again; document.getElementById("toHome").onclick = function () { N.to(n, "#"); }; }
 
   /* ---------- 마음 건강, 맞을까요? ---------- */
-  var mq = { i: 0, right: 0 }, quiz = [];
+  /* 문제 하나가 기록 한 칸입니다. 뒤로 가면 앞 문제가, 고른 답과 풀이가 보이는 채로 다시 나옵니다 */
+  var mq = 0, quiz = []; /* quiz 한 칸: { q 문제, said 고른 답(아직이면 없음) } */
   function roundSize() { return Math.min(S.MYTH_PER_ROUND || 12, S.MYTHS.length); }
   function pickRound() {
     var n = roundSize(), yes = shuffle(S.MYTHS.filter(function (q) { return q.ok; })), no = shuffle(S.MYTHS.filter(function (q) { return !q.ok; }));
     var wy = Math.min(yes.length, Math.round(n * 0.4)), wn = Math.min(no.length, n - wy); wy = Math.min(yes.length, n - wn);
-    return shuffle(yes.slice(0, wy).concat(no.slice(0, wn)));
+    return shuffle(yes.slice(0, wy).concat(no.slice(0, wn))).map(function (q) { return { q: q }; });
   }
-  function mythStart() { mq = { i: 0, right: 0 }; quiz = pickRound(); C.trackOnce("숨쉼 · OX 퀴즈 시작", "퀴즈를 시작한 방문 수"); mythQ("up"); }
+  function mythStart() { mq = 0; quiz = pickRound(); N.set({ q: 0 }); C.trackOnce("숨쉼 · OX 퀴즈 시작", "퀴즈를 시작한 방문 수"); mythQ("up"); }
+  function mythRoute(s, dir) {
+    var n = quiz.length, done = 0; while (done < n && quiz[done].said !== undefined) done++;
+    if (s.q === undefined || (s.q === 0 && !n)) { mythStart(); return; }
+    if (s.q > done || !n) { N.to(s.q, "#myth"); return; } /* 새로고침 등으로 문제가 지워졌으면 첫 문제부터 */
+    if (s.q >= n) mythDone(); else { mq = s.q; mythQ(dir === "back" ? "up" : "next"); }
+  }
   function mythQ(dir) {
     view("myth");
-    if (!quiz.length) quiz = pickRound();
-    var q = quiz[mq.i], n = quiz.length, fl = "";
-    for (var k = 0; k < n; k++) fl += I.flowerDot(k < mq.i ? (k === mq.i - 1 && dir === "next" ? "done fresh" : "done") : (k === mq.i ? "now" : ""));
+    var one = quiz[mq], q = one.q, n = quiz.length, fl = "";
+    for (var k = 0; k < n; k++) fl += I.flowerDot(k < mq ? (k === mq - 1 && dir === "next" ? "done fresh" : "done") : (k === mq ? "now" : ""));
     show('<section class="panel">' + backLink() + '<div class="fl-row" aria-hidden="true">' + fl + "</div>" +
-      '<div class="qno">' + (mq.i + 1) + " / " + n + (q.adv ? ' <span class="adv">잘 모르는 이야기</span>' : "") + "</div>" +
+      '<div class="qno">' + (mq + 1) + " / " + n + (q.adv ? ' <span class="adv">잘 모르는 이야기</span>' : "") + "</div>" +
       '<p class="qtext">' + esc(q.q) + "</p>" +
       '<div class="ox"><button type="button" data-v="1" aria-label="맞는 말이에요"><b>O</b>맞는 말</button><button type="button" data-v="0" aria-label="틀린 말이에요"><b>X</b>틀린 말</button></div>' +
       '<div id="rv"></div></section>',
       function () {
         var btns = app.querySelectorAll(".ox button");
-        btns.forEach(function (b) {
-          b.onclick = function () {
-            var said = b.dataset.v === "1";
-            if (said === q.ok) mq.right++;
-            btns.forEach(function (x) { x.disabled = true; });
-            b.classList.add("pick");
-            var last = mq.i === n - 1;
-            document.getElementById("rv").innerHTML = '<div class="reveal"><h3 class="' + (q.ok ? "t-ok" : "t-no") + '">' + (q.ok ? "사실이에요" : "오해예요") + "</h3><p>" + esc(q.a) + "</p>" + (q.src ? '<p class="src">참고: ' + esc(q.src) + "</p>" : "") + "</div>" +
-              '<div class="actions"><button type="button" class="btn primary" id="nx">' + (last ? "결과 보기" : "다음") + "</button></div>";
-            C.linkNums(document.getElementById("rv"));
-            var nx = document.getElementById("nx"); nx.focus();
-            nx.onclick = function () { mq.i++; if (mq.i >= n) mythDone(); else mythQ("next"); };
-          };
-        });
+        function reveal(focus) {
+          btns.forEach(function (x) { x.disabled = true; x.classList.toggle("said", (x.dataset.v === "1") === one.said); });
+          var last = mq === n - 1;
+          document.getElementById("rv").innerHTML = '<div class="reveal"><h3 class="' + (q.ok ? "t-ok" : "t-no") + '">' + (q.ok ? "사실이에요" : "오해예요") + "</h3><p>" + esc(q.a) + "</p>" + (q.src ? '<p class="src">참고: ' + esc(q.src) + "</p>" : "") + "</div>" +
+            '<div class="actions"><button type="button" class="btn primary" id="nx">' + (last ? "결과 보기" : "다음") + "</button></div>";
+          C.linkNums(document.getElementById("rv"));
+          var nx = document.getElementById("nx"); if (focus) nx.focus();
+          nx.onclick = function () { nx.onclick = null; N.push({ q: mq + 1 }); if (last) mythDone(); else { mq++; mythQ("next"); } };
+        }
+        btns.forEach(function (b) { b.onclick = function () { one.said = b.dataset.v === "1"; reveal(true); }; });
+        if (one.said !== undefined) reveal(false);
       }, dir);
   }
   function mythDone() {
     C.trackOnce("숨쉼 · OX 퀴즈 완료", "퀴즈를 끝까지 푼 방문 수"); view("myth");
     show('<section class="panel done">' + I.sprout("M") + "<h2>잘하셨어요, 수고 많으셨어요</h2>" +
-      '<p class="myth-score">' + quiz.length + "문제 중 " + mq.right + "개를 맞혔어요</p>" +
+      '<p class="myth-score">' + quiz.length + "문제 중 " + quiz.filter(function (x) { return x.said === x.q.ok; }).length + "개를 맞혔어요</p>" +
       '<p class="lead">' + esc(S.MYTH_DONE_NOTE) + "</p>" +
-      '<div class="actions"><a class="btn primary" href="#breath">숨 고르러 가기</a><button type="button" class="btn" id="re">다시 해 보기</button>' +
-      maeumBtn("shim-myth-done", "내 마음 검진해 보기") + "</div></section>",
-      function () { document.getElementById("re").onclick = mythStart; }, "next");
+      doneBtns("다시 해 보기") + "</section>",
+      function () { var n = quiz.length; bindDone(function () { quiz = []; N.to(n, "#myth"); }, n + 1); }, "next");
   }
 
   /* ---------- 마음 카드 ---------- */
@@ -335,7 +336,7 @@
       }).join("") + '</div><p class="wwtx" id="wwtx">' + esc(S.WALK_WAYS_NONE) + "</p>";
     }
     function levelHtml(v) {
-      return '<article class="wstep">' + (v.ways ? I.town() : "") + '<p class="wsmeta">' + v.meta.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</p><h3>" + esc(v.title) + "</h3>" +
+      return '<article class="wstep">' + I.walk(v.pic) + '<p class="wsmeta">' + v.meta.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</p><h3>" + esc(v.title) + "</h3>" +
         v.lines.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + (v.ways ? waysHtml(v) : "") + (v.note ? '<p class="wsnote">' + esc(v.note) + "</p>" : "") +
         (v.btn ? '<a class="btn act wide" href="' + esc(v.btn.href) + '">' + esc(v.btn.t) + "</a>" : "") + "</article>";
     }
@@ -374,23 +375,27 @@
       });
   }
 
-  /* '1분 숨 고르기 바로 시작': 지난번에 소리와 함께 했다면, 누른 순간에 소리를 켜 둡니다 */
-  document.addEventListener("click", function (e) {
-    if (e.target.closest && e.target.closest('a[href="#quick"]') && SND.ok && SND.last() === "1") quickSound = SND.start();
-  });
-
-  function route() {
-    var keep = quickSound && location.hash === "#quick"; quickSound = false;
-    cleanup(keep);
+  /* 기록의 칸이 바뀔 때마다 그 칸의 화면을 그립니다. #quick 은 예전 주소('1분 숨 고르기 바로 시작')라 숨 고르기로 보냅니다 */
+  function route(s, dir) {
+    cleanup();
     var h = location.hash.replace("#", "");
     try {
-      if (h === "quick") { C.trackOnce("숨쉼 · 1분 숨 고르기 바로 시작", "처음 화면의 '1분 숨 고르기 바로 시작'을 누른 방문 수"); session(S.PRESETS[0], 60); }
-      else if (h === "breath") breathSetup(); else if (h === "myth") mythStart(); else if (h === "cards") cardsView(); else if (h === "walk" && walkOn()) walkView(); else home();
+      if (h === "breath" && s.s) N.to(1, "#breath"); /* 하던 숨 고르기로 앞으로 가거나 새로고침하면, 고르는 화면으로 */
+      else if (h === "breath" || h === "quick") breathSetup();
+      else if (h === "myth") mythRoute(s, dir);
+      else if (h === "cards") cardsView();
+      else if (h === "walk" && walkOn()) walkView();
+      else home(N.y);
     } catch (e) {
       if (window.console) console.error(e);
       app.innerHTML = '<section class="panel"><h2>화면을 불러오지 못했어요</h2><p class="lead">새로고침(Ctrl+F5)을 해 주세요. 계속 안 되면 관리자에게 알려 주세요.</p></section>';
     }
   }
-  window.addEventListener("hashchange", route);
-  route();
+  /* 머리글의 '숨쉼'을 누르면 숨쉼 첫 화면으로 (이미 첫 화면이면 맨 위로) */
+  document.querySelector(".bname a").addEventListener("click", function (e) {
+    e.preventDefault(); var s = N.state(), h = location.hash.replace("#", "");
+    if (h) N.to((s.s ? 1 : s.q || 0) + 1, "#"); else window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  N.on = route;
+  route(N.state(), "next");
 })();

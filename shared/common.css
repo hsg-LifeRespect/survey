@@ -84,6 +84,11 @@ button { color: inherit; cursor: pointer; }
 .btn svg { width: 1.2em; height: 1.2em; flex: none; }
 .textlink { color: var(--act-ink); font-weight: 500; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
 
+/* ---- 화면 맨 위 '← 이전 화면' (어느 화면이든 같은 자리, 같은 모양) ---- */
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 2px; color: var(--act-ink); font-weight: 500; text-decoration: none; border-radius: 10px; }
+.back span { font-size: 1.15em; line-height: 1; }
+@media (hover: hover) { .back:hover { text-decoration: underline; text-underline-offset: 4px; } }
+
 /* ---- 머리글: 화면 위에 붙어 있음 (로고 · 이름 | 글자 크기 · 도움받기) ---- */
 header.top { position: sticky; top: 0; z-index: 30; margin: 0 calc(var(--gut) * -1) 6px; padding: max(8px, env(safe-area-inset-top)) var(--gut) 8px;
   background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -218,7 +223,8 @@ footer { margin-top: 24px; color: var(--muted); font-size: .94rem; display: grid
 @keyframes drift2 { to { transform: translateX(calc(100vw + 400px)) scale(.65); } }
 @media (prefers-reduced-motion: reduce) {
   .cloud { animation: none; left: 12%; } .c2 { left: 60%; } .c3 { left: 35%; }
-  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  /* 움직임은 아예 끕니다. 시간만 아주 짧게 줄이면(.01ms) 늦게 나타나는 칸이 끝내 그려지지 않는 일이 있었습니다 (점검: '만든 문자' 화면) */
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
 /* ---- 구름이 얼굴 ---- */

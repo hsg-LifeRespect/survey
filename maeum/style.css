@@ -24,7 +24,7 @@ body[data-sec="maeum"] { --cloud: #ffffff; }
 .sky[data-mood="3"] .cloud { opacity: .97; }
 
 /* ---- 첫 화면 ---- */
-.hero { padding: 14px 0 18px; }
+.hero { padding: 2px 0 18px; }
 .hero h1 { font-size: clamp(1.75rem, 7.4vw, 2.5rem); margin-bottom: 10px; }
 .hero .lead { color: var(--muted); font-size: 1.06rem; }
 .hero .facts { margin-top: 10px; color: var(--act-ink); font-size: .97rem; font-weight: 500; display: flex; flex-wrap: wrap; gap: 0 4px; }
@@ -86,45 +86,45 @@ body[data-sec="maeum"] { --cloud: #ffffff; }
   .bar > div, .qstage.leaving { transition: none; }
 }
 
-/* ---- 결과 ---- */
-.score-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
-.score { font-family: var(--f-display); font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+/* ---- 결과 ----
+   순서는 어느 수준이나 같습니다: 제목 → 날씨 그림과 한 줄 글 → 점수 → 결과 글 → 연락처.
+   그림이 맨 위에 있어도 연락처가 되도록 첫 화면 안에서 시작하도록, 연락처까지의 간격을 좁게 둡니다 */
+.result .panel-head { margin-bottom: 8px; }
+.score-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 8px; }
+.score { font-family: var(--f-display); font-size: 2.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .score small { font-size: 1.1rem; color: var(--muted); }
 .level { background: var(--act-soft); color: var(--fg); border-radius: 999px; padding: 4px 16px; font-weight: 700; font-size: 1.06rem; }
 .t-crisis .level { background: var(--help-soft); color: var(--help-ink); }
-.scale { display: flex; gap: 4px; margin: 10px 0 6px; }
+.scale { display: flex; gap: 4px; margin: 8px 0 4px; }
 .scale div { flex: 1; height: 10px; border-radius: 6px; background: var(--act-soft); min-width: 0; }
 .scale div.on { background: var(--act); }
-.scale-ends { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; color: var(--muted); }
-.advice { margin-top: 14px; font-size: 1.06rem; }
-.result .r-help { margin: 18px -6px 0; }
+.scale-ends { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; line-height: 1.45; color: var(--muted); }
+.advice { margin-top: 10px; font-size: 1.06rem; line-height: 1.6; }
+.result .r-help { margin: 12px -6px 0; }
+.result .r-help + .note { margin-top: 12px; }
 .result .r-help .hcard { padding: 14px 12px; border-width: 2px; }
 .result .r-help .htitle { font-size: 1.2rem; }
 .result .rest { background: transparent; padding: 0; }
 .result .rest-opt { background: var(--act-soft); border-color: transparent; }
 .result.t-crisis .r-help .hcard { border-color: var(--help); }
 .todo { margin-top: 18px; }
-.todo + .weather { margin-top: 18px; }
-.todo h3, .rest h3, .after h3 { font-size: 1.18rem; margin-bottom: 8px; }
+.todo h3, .rest h3 { font-size: 1.18rem; margin-bottom: 8px; }
 .todo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .todo li { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
 .after { margin-top: 24px; padding-top: 18px; border-top: 1px dashed var(--line2); }
-.others { display: grid; gap: 8px; }
-.other { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; text-align: left; background: var(--bg); border: 1.5px solid var(--line); border-radius: 14px; font-size: 1.06rem; font-family: var(--f-display); }
-.other:hover { border-color: var(--act); }
-.other .tr-tag { font-family: var(--f-body); flex: none; }
-.result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lost .result-actions { margin-top: 18px; }
 .result-actions .btn { padding: 8px 10px; }
-.after .src { margin-top: 12px; color: var(--muted); font-size: .88rem; }
+.after .src { margin-top: 12px; color: var(--muted); font-size: .9rem; }
 
 /* 마음 날씨 그림 */
-.weather { margin: 4px 0 14px; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, var(--sa), var(--sb)); }
+.weather { margin: 0 0 12px; }
 .weather.m0 { --sa: var(--m0a); --sb: var(--m0b); --cloud: var(--cloud-sc); }
 .weather.m1 { --sa: var(--m1a); --sb: var(--m1b); --cloud: var(--cloud-sc); }
 .weather.m2 { --sa: var(--m2a); --sb: var(--m2b); --cloud: var(--cloud2); }
 .weather.m3 { --sa: var(--m3a); --sb: var(--m3b); --cloud: var(--cloud3); }
 /* 높이를 고정하지 않고 그림의 가로세로 비율을 따릅니다. 높이를 정해 두면 넓은 화면(PC·태블릿)에서 위아래가, 좁은 화면에서 양옆이 잘립니다 */
-.weather svg { display: block; width: 100%; height: auto; aspect-ratio: 400 / 140; }
+.weather svg { display: block; width: 100%; height: auto; aspect-ratio: 400 / 140; border-radius: 18px; background: linear-gradient(180deg, var(--sa), var(--sb)); }
 .weather .sc-cloud { fill: var(--cloud); }
 .weather .sun .halo, .weather .sun .rays, .weather .sun .core { transform-box: fill-box; transform-origin: center; }
 .weather .sun .halo { opacity: .2; animation: halo 3.2s ease-in-out infinite; }
@@ -143,12 +143,12 @@ body[data-sec="maeum"] { --cloud: #ffffff; }
   .weather .sun .halo, .weather .sun .rays, .weather .sun .core, .weather .drift { animation: none; }
   .weather .rain line { animation: none; opacity: .6; }
 }
-.weather .wcap { padding: 8px 14px 10px; background: var(--card); display: grid; gap: 0; }
-.weather .wname { font-family: var(--f-display); font-size: 1.2rem; }
-.weather .wtext { color: var(--muted); font-size: .97rem; }
+.weather .wcap { padding-top: 8px; display: grid; gap: 2px; }
+.weather .wname { font-family: var(--f-display); font-size: 1.2rem; line-height: 1.4; }
+.weather .wtext { color: var(--muted); font-size: 1rem; line-height: 1.5; }
 .weather { --hill2: var(--mhill2); }
 
-/* 쉬어 가기 · 구름이 카드 */
+/* 전화가 아직 망설여진다면: 구름이 카드 */
 .rest { margin-top: 18px; padding: 16px; border-radius: 20px; background: var(--act-soft); }
 .rest > p { color: var(--fg); margin-bottom: 12px; }
 .rest-opts { display: grid; gap: 10px; }
@@ -161,12 +161,11 @@ body[data-sec="maeum"] { --cloud: #ffffff; }
 /* 문자로 상담 신청: 사람에게 연락하는 일이라 분홍 */
 .rest .gu-b { fill: #fff; filter: drop-shadow(0 3px 4px rgba(60, 100, 140, .2)); }
 .rest .gu-e { fill: #17324a; } .rest .gu-m { fill: none; stroke: #17324a; stroke-width: 2.6; stroke-linecap: round; } .rest .gu-c { fill: #f4a3a8; opacity: .6; }
-.rest .fl-p { fill: #f6b9c0; } .rest .fl-c { fill: #f5cf7a; }
 .rest-tx { grid-area: tx; display: grid; gap: 2px; min-width: 0; }
 .rest-tx b { font-family: var(--f-display); font-weight: 400; font-size: 1.12rem; }
 .rest-tx small { color: var(--muted); font-size: .97rem; line-height: 1.45; }
 
-/* ---- 자주 묻는 질문 · 숨쉼 · 풍경 ---- */
+/* ---- 자주 묻는 질문 · 풍경 ---- */
 #faq { margin-top: 28px; }
 #faq h2 { font-size: 1.25rem; margin-bottom: 10px; }
 #faq details { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 16px; margin-bottom: 8px; }
@@ -175,15 +174,12 @@ body[data-sec="maeum"] { --cloud: #ffffff; }
 #faq summary::after { content: "+"; color: var(--act-ink); font-size: 1.4rem; line-height: 1; flex: none; }
 #faq details[open] summary::after { content: "−"; }
 #faq details p { color: var(--fg); padding-bottom: 14px; }
-.sister { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
-.sister b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; }
-.sister span { color: var(--muted); }
 .pasture-end { margin: 22px calc(var(--gut) * -1) -10px; overflow: hidden; }
 .pasture-end svg { display: block; width: 100%; height: auto; aspect-ratio: 440 / 150; }
 .pasture-end path:nth-of-type(2) { fill: var(--mhill1); } .pasture-end path:nth-of-type(3) { fill: var(--mhill2); } .pasture-end path:nth-of-type(4) { fill: var(--mhill3); }
-body.quiz-mode #faq, body.quiz-mode #help, body.quiz-mode .sister, body.quiz-mode .pasture-end,
-body.result-mode #help, body.result-mode .sister, body.result-mode .pasture-end { display: none; }
-body.result-mode #faq { margin-top: 24px; }
+/* 검진 중과 결과 화면에는 그 화면에 필요한 것만 둡니다. 자주 묻는 질문과 접은 명단은 검진 목록 화면에 있습니다(결과에는 연락처가 이미 펼쳐져 있음) */
+body.quiz-mode #faq, body.quiz-mode #help, body.quiz-mode .pasture-end,
+body.result-mode #faq, body.result-mode #help, body.result-mode .pasture-end { display: none; }
 
 /* 한우 */
 .cw-body { fill: var(--cow); }

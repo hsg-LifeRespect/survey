@@ -201,6 +201,7 @@ function fillContacts() {
 
 var app = document.getElementById("app");
 var state = { id: null, i: 0, ans: [] };
+var N = Common.nav; /* 바로 이전 화면으로 가는 기록 (공통 파일) */
 
 function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
 
@@ -291,6 +292,7 @@ function renderHome() {
       '<span class="tr-name">' + t.name + '</span><span class="tr-src">' + t.sub + '</span><span class="chev" aria-hidden="true"></span></button>';
   }).join("");
   app.innerHTML =
+    '<nav class="backrow" aria-label="이전 화면">' + Common.backHtml() + "</nav>" +
     '<section class="hero"><h1>구름처럼 가볍게,<br>내 마음을 살펴보세요</h1>' +
     '<p class="lead">몇 가지 질문에 답하면 요즘 마음 상태를 가늠할 수 있는 결과를 알려 드립니다.</p>' +
     '<p class="facts"><span>구름마음 자가검진</span><span>회원가입 없음</span><span>이름·연락처 입력 없음</span></p></section>' +
@@ -298,7 +300,7 @@ function renderHome() {
     '<div class="notice"><p><b>이렇게 답해 주세요</b></p><p>생각을 오래 하기보다, 지난 2주 동안의 내 모습에 가장 가까운 답을 골라 주세요. 맞고 틀린 답은 없습니다.</p></div>';
   var past = document.getElementById("pasture");
   if (past && !past.firstChild) past.innerHTML = HERO_SCENE;
-  window.scrollTo(0, 0);
+  window.scrollTo(0, N.y); /* 뒤로 왔을 때는 보던 자리로 */
 }
 
 /* 진행 막대와 화면 전환 효과
@@ -324,7 +326,7 @@ function renderQuestion(mode) {
     '<div class="' + stageCls + '"><p class="period">' + t.period + "</p>" + (state.i === 0 ? '<p class="note intro">' + (t.intro || t.desc) + "</p>" : "") +
     '<p class="q">' + esc(t.items[state.i]) + "</p>" +
     '<div class="opts">' + opts + "</div></div>" +
-    '<div class="nav"><button class="btn" type="button" id="prev">' + (state.i === 0 ? "처음으로" : "이전") + "</button>" +
+    '<div class="nav"><button class="btn" type="button" id="prev">이전</button>' +
     (state.i === n - 1 ? '<button class="btn primary" type="button" id="next"' + (sel === undefined ? " disabled" : "") + ">결과 보기</button>" : "") + "</div>" +
     '<p class="qhelp">힘들면 언제든 멈추셔도 돼요. 위쪽 \'도움받기\'를 누르면 바로 연락할 수 있어요.</p></section>';
   shownPct = target;
@@ -359,24 +361,16 @@ function goNext(my) {
   setTimeout(function () {
     if (my !== flowId) return;
     state.i++;
+    N.push({ i: state.i });
     renderQuestion("next");
   }, 150);
 }
 
-/* 쉬어 가기 카드: 구름이와 이야기하기(챗봇) · 숨쉼 */
+/* 구름이 얼굴 */
 var GU_SVG = '<svg viewBox="0 0 120 84" aria-hidden="true"><g class="gu-b"><ellipse cx="60" cy="56" rx="50" ry="22"/><circle cx="40" cy="42" r="22"/><circle cx="70" cy="34" r="27"/><circle cx="92" cy="48" r="16"/></g><ellipse class="gu-e" cx="50" cy="52" rx="3.4" ry="4"/><ellipse class="gu-e" cx="72" cy="52" rx="3.4" ry="4"/><path class="gu-m" d="M56 60 Q61 64.5 66 60"/><circle class="gu-c" cx="41" cy="60" r="5"/><circle class="gu-c" cx="81" cy="60" r="5"/></svg>';
-function restHtml() {
-  var petals = "";
-  for (var i = 0; i < 6; i++) petals += '<ellipse cx="40" cy="22" rx="10" ry="16" transform="rotate(' + (i * 60) + ' 40 40)"/>';
-  var flower = '<svg viewBox="0 0 80 80" aria-hidden="true"><g class="fl-p">' + petals + '</g><circle class="fl-c" cx="40" cy="40" r="9"/></svg>';
-  return '<section class="rest"><h3>잠깐 쉬어 가고 싶다면</h3><p>마음을 조금 가볍게 할 수 있는 곳이 있어요. 마음이 가는 쪽을 골라 보세요.</p><div class="rest-opts">' +
-    '<a class="rest-opt" data-go="chat" data-from="maeum-result" href="../chat/?from=maeum-result"><span class="rest-ic r-gu">' + GU_SVG + '</span><span class="rest-tx"><b>구름이와 이야기하기</b><small>지금 마음을 고르면, 쉬어 갈 방법을 함께 찾아 줘요</small></span><span class="chev" aria-hidden="true"></span></a>' +
-    '<a class="rest-opt" data-go="shim" data-from="maeum-result" href="../shim/?from=maeum-result"><span class="rest-ic">' + flower + '</span><span class="rest-tx"><b>숨쉼에서 쉬어 가기</b><small>꽃을 따라 숨 고르기, 마음 카드, OX 퀴즈</small></span><span class="chev" aria-hidden="true"></span></a>' +
-    "</div></section>";
-}
 
 /* 상당한 수준일 때: 연락처 아래에 '전화가 아직 망설여진다면' 구름이와 이야기하기.
-   문자 신청(또는 문자 만들기) 버튼은 바로 위 센터 칸에 있습니다. 이 칸의 문장은 센터 검수 전까지 고치지 않기로 한 것이라 v12 그대로입니다. */
+   문자 신청(또는 문자 만들기) 버튼은 바로 위 센터 칸에 있습니다. 이 칸의 문장을 고칠 때는 센터와 먼저 상의합니다. */
 function chatHtml() {
   return '<section class="rest rest-chat"><h3>전화가 아직 망설여진다면</h3><p>먼저 구름이와 짧게 이야기해 보세요. 마음을 잠시 가라앉히고, 도움받을 곳도 함께 찾아 드려요.</p><div class="rest-opts">' +
     '<a class="rest-opt" data-go="chat" data-from="maeum-result-high" href="../chat/?from=maeum-result-high"><span class="rest-ic r-gu">' + GU_SVG + '</span><span class="rest-tx"><b>구름이와 이야기하기</b><small>천천히, 내 속도대로 이야기해요</small></span><span class="chev" aria-hidden="true"></span></a>' +
@@ -385,12 +379,13 @@ function chatHtml() {
 
 var VOUCHER = "센터에 문의하면 전문 심리상담 8회를 지원하는 정신건강 심리상담 바우처를 이용할 수 있는지도 안내받을 수 있어요(소득에 따라 본인부담 0~50%).";
 
-function renderResult() {
+/* fresh: 방금 '결과 보기'를 눌러 처음 보는 결과인지. 뒤로 갔다가 다시 온 결과는 통계에 또 세지 않습니다 */
+function renderResult(fresh) {
   clearTimeout(advTimer);
   document.body.classList.remove("quiz-mode");
   document.body.classList.add("result-mode");
   var t = TESTS[state.id];
-  track("구름마음 · 검진 완료 · " + t.name + "(" + t.tag + ")", "결과 화면을 본 횟수");
+  if (fresh) track("구름마음 · 검진 완료 · " + t.name + "(" + t.tag + ")", "검진을 마치고 결과를 본 횟수");
   var raw = state.ans.reduce(function (a, b, idx) { return a + (t.itemOpts ? t.itemOpts[idx][b].pt : b); }, 0);
   var shown = t.percent ? raw * 4 : raw;
   var lvIdx = 0;
@@ -409,12 +404,12 @@ function renderResult() {
   if (allClear) mood = 0;
   setMood(mood);
 
-  /* 결과 단계마다 가장 중요한 행동을 맨 위에 둡니다.
+  /* 어느 결과든 맨 위에는 날씨 그림과 한 줄 글이 나오고, 그다음 순서는 단계마다 다릅니다. 가장 중요한 행동을 결과 글 바로 아래에 둡니다.
      - crisis : 우울 9번 문항 응답, 마음 안전 '도움이 필요한 신호' → 결과 바로 아래 109 전화·문자 (오늘 해 볼 일은 그 아래)
      - severe : 가장 높은 단계 → 결과 바로 아래 전문가 연락처(센터 먼저)
      - high   : 중간·상당한 수준(단계 비율 0.5 이상) → 전문가 연락처 + 상담 바우처 안내 → 구름이와 이야기하기 → 오늘 해 볼 일
-     - mild   : 그 밖 → 오늘 해 볼 일 → 쉬어 가기(구름이·숨쉼) → 연락처
-       (마음 안전 점검은 기준 점수 미만이어도 연락처를 늘 보여 주고, 쉬어 가기 카드는 넣지 않습니다.) */
+     - mild   : 그 밖 → 오늘 해 볼 일 → 연락처
+     다른 메뉴로 가는 바로가기는 두지 않습니다(처음 화면과 겹침). high 의 구름이만 전화를 망설이는 분을 이어 주는 자리라 남깁니다. */
   var crisis = risk || (t.alwaysCrisis && !allClear && lvIdx >= 1);
   var tier = crisis ? "crisis" : ratio >= 1 ? "severe" : ratio >= 0.5 ? "high" : "mild";
   var crisisBox = '<section class="r-help">' + Common.helpHtml({
@@ -437,48 +432,44 @@ function renderResult() {
   } : { title: "필요할 때 언제든 이용하세요", lead: "번호를 누르면 바로 전화를 걸 수 있습니다.", compact: true, apply: { from: "maeum-result-apply" } }) + "</section>";
   var todo = '<section class="todo"><h3>오늘 해 볼 일</h3><ul>' + ACTIONS[state.id][lvIdx].map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ul></section>";
 
-  /* 가벼운 수준이 아니면 날씨 그림을 아래로 내려, 연락처가 첫 화면에 보이게 합니다 */
-  var urgent = tier !== "mild", scene = sceneHtml(mood);
-  var body;
-  if (tier === "crisis") body = crisisBox + todo + scene;
-  else if (tier === "severe") body = expertBox + todo + scene;
-  else if (tier === "high") body = expertBox + chatHtml() + todo + scene;
-  else body = todo + (t.alwaysCrisis ? "" : restHtml()) + calmBox;
-
-  /* 다른 검진: 활력이 낮게 나오면 우울 점검을 먼저 보여 줍니다(결과 안내 문구와 같은 순서) */
-  var others = ORDER.filter(function (x) { return x !== state.id; });
-  if (state.id === "who5" && lvIdx <= 1) others = ["phq9"].concat(others.filter(function (x) { return x !== "phq9"; }));
-  var otherBtns = others.map(function (x) {
-    return '<button class="other" type="button" data-test="' + x + '"><span class="tr-tag">' + TESTS[x].tag + "</span>" + TESTS[x].name + "</button>";
-  }).join("");
+  /* 검진 도구의 참고 사항: 도움이 필요한 결과에서는 연락처가 밀려 내려가지 않게 연락처 바로 아래에 둡니다 */
+  var note = t.note ? '<p class="note">' + t.note + "</p>" : "";
+  var body = tier === "crisis" ? crisisBox + note + todo : tier === "severe" ? expertBox + note + todo : tier === "high" ? expertBox + note + chatHtml() + todo : note + todo + calmBox;
 
   app.innerHTML =
-    '<section class="panel result t-' + tier + '"><div class="panel-head"><h2>' + t.name + ' 결과</h2></div>' + (urgent ? "" : scene) +
+    '<section class="panel result t-' + tier + '"><div class="panel-head"><h2>' + t.name + ' 결과</h2></div>' + sceneHtml(mood) +
     '<div class="score-row">' + (t.hideScore ? "" : '<span class="score">' + shown + " <small>" + unit + "</small></span>") + '<span class="level">' + lv.name + "</span></div>" +
     (tier === "crisis" ? "" : '<div class="scale" aria-hidden="true">' + segs + '</div><div class="scale-ends" aria-hidden="true">' + ends + "</div>") +
-    '<p class="advice">' + lv.text + "</p>" + (t.note ? '<p class="note">' + t.note + "</p>" : "") +
-    body +
-    '<section class="after"><h3>다른 검진도 해 보기</h3><div class="others">' + otherBtns + "</div>" +
-    '<div class="result-actions"><button class="btn" type="button" id="again">다시 하기</button><button class="btn" type="button" id="homeBtn">검진 목록</button></div>' +
+    '<p class="advice">' + lv.text + "</p>" + body +
+    '<section class="after"><div class="result-actions"><button class="btn" type="button" id="again">다시 하기</button><button class="btn" type="button" id="homeBtn">다른 검진 고르기</button></div>' +
     '<p class="src">' + t.sub + "</p></section></section>";
   linkNums();
   window.scrollTo(0, 0);
 }
 
-function start(id) {
+/* 결과를 보다가 다른 화면에 다녀왔는데, 브라우저가 이 화면을 새로 연 경우(카카오톡 같은 앱 안의 브라우저).
+   답변을 어디에도 저장하지 않으므로 다시 보여 줄 결과가 없습니다. 검진을 말없이 다시 시작하지 않고 까닭을 알려 줍니다. */
+function renderLost(id) {
+  document.body.classList.remove("quiz-mode", "result-mode");
   setMood(null);
-  flowId++;
   state = { id: id, i: 0, ans: [] };
-  renderQuestion("enter");
+  app.innerHTML = '<section class="panel lost"><div class="panel-head"><h2>결과는 저장하지 않아요</h2></div>' +
+    "<p>다른 화면에 다녀오면 답변과 점수가 지워져서, 아까 본 결과를 다시 보여 드릴 수 없어요. 도움받을 곳은 바로 아래 명단에 있어요.</p>" +
+    '<div class="result-actions"><button class="btn" type="button" id="again">다시 하기</button><button class="btn" type="button" id="homeBtn">다른 검진 고르기</button></div></section>';
   window.scrollTo(0, 0);
 }
+
+/* 기록 한 칸이 화면 하나입니다: 검진 목록 → 문항마다 한 칸(i: 몇 번째 문항인지) → 결과(r). 답변과 점수는 기록에 적지 않습니다. */
+function steps() { var s = N.state(); return s.r ? TESTS[state.id].items.length : s.i || 0; } /* 첫 문항에서 지금까지 온 칸 수 */
+function toFirst() { state.ans = []; if (steps()) N.to(steps(), "#" + state.id); else route(N.state()); }
+function toList() { if (state.id) N.to(steps() + 1, "#home"); else window.scrollTo({ top: 0, behavior: "smooth" }); }
 
 app.addEventListener("click", function (e) {
   var el = e.target.closest("button");
   if (!el) return;
   if (el.dataset.test) { location.hash = el.dataset.test; return; }
-  if (el.id === "again") { start(state.id); return; }
-  if (el.id === "homeBtn") { location.hash = "home"; return; }
+  if (el.id === "again") { toFirst(); return; }
+  if (el.id === "homeBtn") { toList(); return; }
   if (!state.id) return;
   var n = TESTS[state.id].items.length;
   if (app.querySelector(".qstage.leaving")) return;
@@ -491,23 +482,33 @@ app.addEventListener("click", function (e) {
     }
   } else if (el.id === "next") {
     if (state.ans[state.i] === undefined) return;
-    if (state.i === n - 1) renderResult(); else goNext(flowId);
-  } else if (el.id === "prev") {
-    if (state.i === 0) location.hash = "home"; else { state.i--; renderQuestion("back"); }
-  }
+    if (state.i === n - 1) { flowId++; N.push({ r: 1 }); renderResult(true); } else goNext(flowId);
+  } else if (el.id === "prev") Common.back("#home");
 });
 
 /* 머리글의 '마음 검진'을 누르면 검진 목록으로 (이미 목록이면 맨 위로) */
 var bn = document.querySelector(".bname a");
-if (bn) bn.addEventListener("click", function (e) {
-  if (location.hash === "#home" || location.hash === "") { e.preventDefault(); renderHome(); }
-});
-function route() {
-  var h = location.hash.replace("#", "");
-  if (TESTS[h]) start(h); else renderHome();
+if (bn) bn.addEventListener("click", function (e) { e.preventDefault(); toList(); });
+
+/* 기록의 칸이 바뀔 때마다(처음 열 때, 목록에서 고를 때, 뒤로·앞으로 갈 때) 그 칸의 화면을 그립니다 */
+function route(s, dir) {
+  var id = location.hash.replace("#", ""), k = 0;
+  clearTimeout(advTimer); flowId++;
+  if (!TESTS[id]) { renderHome(); return; }
+  if (state.id === id) while (state.ans[k] !== undefined) k++; /* 이 화면에 남아 있는 답의 수 */
+  if (s.r && k >= TESTS[id].items.length) { renderResult(false); return; }
+  if (s.r) { renderLost(id); return; }
+  setMood(null);
+  if (s.i > k) { /* 새로고침 등으로 답이 지워졌으면 첫 문항부터 */
+    state = { id: id, i: 0, ans: [] }; renderQuestion("enter"); N.to(s.i + (s.sheet ? 1 : 0), "#" + id); return;
+  }
+  if (s.i === undefined) { state = { id: id, i: 0, ans: [] }; N.set({ i: 0 }); }
+  state = { id: id, i: s.i || 0, ans: state.id === id ? state.ans : [] };
+  renderQuestion(state.i === 0 && dir !== "back" ? "enter" : dir === "back" ? "back" : "next");
+  window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", route);
+N.on = route;
 fillContacts();
-route();
+route(N.state(), "next");
 loadStats();
 linkNums();

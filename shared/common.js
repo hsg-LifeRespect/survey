@@ -23,6 +23,78 @@
   if (!C.from && FROM[C.ref.toLowerCase()]) { C.from = C.ref.toLowerCase(); C.ref = ""; }
   C.fromName = function (k) { return FROM[k] || k || "알 수 없음"; };
 
+  /* ---- 바로 이전 화면으로 ----
+     화면이 바뀔 때마다 브라우저 기록에 한 칸씩 쌓습니다. 그래서 화면의 ← · ✕ · '이전'과 휴대폰의 뒤로가기가 모두 똑같이 바로 이전 화면으로 갑니다.
+     기록에는 몇 번째 칸인지(d)와 문항 번호 같은 '자리'만 적습니다. 고른 답, 점수, 적은 내용은 적지 않습니다.
+       C.back(up)    바로 이전 화면으로
+       C.leave(up)   이 페이지에 들어오기 전 화면으로 한 번에 (구름이의 ✕ 처럼)
+       N.push(o)     새 화면으로 넘어갈 때 한 칸 쌓기      N.set(o)  쌓지 않고 지금 칸의 자리만 고쳐 적기
+       N.to(n, up)   n칸 앞의 화면으로 한 번에 (검진 결과 → 검진 목록)
+       N.on(s, dir)  칸이 바뀌면 불리는 함수. 페이지마다 정합니다. s 는 지금 칸, dir 은 "back" 또는 "next"
+     up 은 돌아갈 화면이 사이트 안에 없을 때(QR 코드로 바로 열었거나 새 창) 대신 갈 곳입니다. "../" 는 다른 페이지, "#" 은 그 페이지의 첫 화면 */
+  var H = window.history, N = C.nav = { on: null, y: 0 }, ys = {}, seq = 0, moving = 0, since = 0, goal = "";
+  var SHEET = { open: false, under: "", show: null, hide: null }; /* 도움받기 창(mountTop 이 채웁니다) */
+  function cell(o, d) { var s = {}, k; for (k in o) s[k] = o[k]; s.d = d; s.k = Date.now().toString(36) + (++seq); return s; }
+  function write(s, how) { try { H[how](s, ""); } catch (e) {} }
+  var cur = H.state && H.state.k ? H.state : null;
+  if (!cur) { cur = cell({}, 0); write(cur, "replaceState"); }
+  /* 바로 앞 칸이 이 사이트의 화면인지: 사이트 안 링크로 들어왔을 때만 참. 파일로 연 시안에는 referrer 가 없어 ?from= 으로 봅니다 */
+  var ROOT = location.href.split(/[?#]/)[0].replace(/(?:(?:maeum|shim|chat|apply)\/)?(?:index\.html)?$/, "");
+  var inSite = H.length > 1 && (location.protocol === "file:" ? !!C.from : document.referrer.indexOf(ROOT) === 0);
+  var UPS = { maeum: ["../maeum/", "마음 검진"], shim: ["../shim/", "숨쉼 첫 화면"], chat: ["../chat/", "구름이"] }, up0 = UPS[C.from.replace(/^box-/, "").split("-")[0]];
+  if (!up0 || C.from.replace(/^box-/, "").split("-")[0] === C.page) up0 = ["../", "처음 화면"];
+  C.up = up0[0];
+
+  function arrive() { clearTimeout(moving); moving = 0; }
+  function instead(up) {
+    up = up || C.up;
+    if (typeof up === "function") { up(); return; }
+    if (up.charAt(0) === "#") {
+      cur = cell({}, cur.d); try { H.replaceState(cur, "", up === "#" ? location.pathname + location.search : up); } catch (e) {}
+      N.y = 0; if (N.on) N.on(cur, "back"); return;
+    }
+    var a = document.createElement("a"); a.href = up; if (a.protocol === "file:" && /\/$/.test(a.pathname)) a.pathname += "index.html";
+    location.replace(a.href);
+  }
+  function run(n, up) {
+    /* 빠르게 두 번 눌러도 한 번만 움직입니다. 눌렀는데 그대로인 브라우저라면, 다시 누르거나 3초가 지났을 때 up 으로 갑니다 */
+    if (moving) { if (Date.now() - since < 700) return; arrive(); instead(up); return; }
+    since = Date.now(); moving = setTimeout(function () { arrive(); instead(up); }, 3000); H.go(n);
+  }
+  window.addEventListener("pagehide", arrive);
+  N.state = function () { return cur; };
+  N.push = function (o) {
+    if (SHEET.open) { SHEET.hide(); cur = cell(o || {}, cur.d); write(cur, "replaceState"); return; }
+    ys[cur.k] = window.scrollY; cur = cell(o || {}, cur.d + 1); write(cur, "pushState");
+  };
+  N.set = function (o) { var k = cur.k; cur = cell(o || {}, cur.d); cur.k = k; write(cur, "replaceState"); };
+  N.to = function (n, up) {
+    if (n <= cur.d) { if (n > 0) run(-n, up); }
+    else if (cur.d > 0) { goal = up || C.up; run(-cur.d, up); }
+    else instead(up);
+  };
+  C.canBack = function () { return cur.d > 0 || inSite; };
+  C.back = function (up) { if (C.canBack()) run(-1, up); else instead(up); };
+  C.leave = function (up) { if (inSite) run(-(cur.d + 1), up); else N.to(cur.d + 1, up); };
+  function moved() {
+    var s = H.state, was = cur;
+    if (!s || !s.k) { ys[cur.k] = window.scrollY; s = cell({}, cur.d + 1); write(s, "replaceState"); } /* #링크를 눌러 새로 쌓인 칸 */
+    if (s.k === cur.k) return; /* 한 번 움직일 때 popstate 와 hashchange 가 함께 오므로 한 번만 받습니다 */
+    arrive(); cur = s;
+    if (goal) { var g = goal; goal = ""; instead(g); return; }
+    if (SHEET.open && !s.sheet) { SHEET.hide(); if (s.k === SHEET.under) return; }
+    if (s.sheet && SHEET.show) { SHEET.show(); return; }
+    var back = s.d < was.d; N.y = back ? ys[s.k] || 0 : 0;
+    if (N.on) N.on(s, back ? "back" : "next");
+  }
+  window.addEventListener("popstate", moved); window.addEventListener("hashchange", moved);
+  /* 화면 맨 위의 '← 이전 화면'. 이전 화면이 없는 사람에게는 실제로 가는 곳의 이름을 보여 줍니다 */
+  C.backHtml = function (up, name) { return '<a class="back" data-up="1" href="' + C.esc(up || C.up) + '"><span aria-hidden="true">←</span> ' + C.esc(C.canBack() ? "이전 화면" : name || up0[1]) + "</a>"; };
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-up]"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); C.back(a.getAttribute("href"));
+  });
+
   /* ---- 상담 신청: 받는 곳 읽기 ----
      config.js 의 APPLY 에 적은 값을 링크에 쓸 수 있는 모양으로 바꿉니다. 하이픈, 띄어쓰기, 주소를 통째로 적은 것도 알아듣습니다.
      알아볼 수 없는 값(숫자가 빠진 번호 등)은 쓰지 않고, 시안을 여는 담당자에게만 신청 화면에서 알려 줍니다(applyBad). */
@@ -245,26 +317,36 @@
           '<button type="button" class="btn wide sheet-close">닫고 돌아가기</button></div>';
         document.body.appendChild(sheet);
       }
+      /* 창도 기록에 한 칸 쌓습니다: 휴대폰의 뒤로가기를 누르면 보던 화면은 그대로 두고 창만 닫힙니다 */
       var lastFocus = null;
-      var openSheet = function () {
-        lastFocus = document.activeElement;
+      SHEET.show = function () {
+        if (SHEET.open) return;
+        SHEET.open = true; lastFocus = document.activeElement;
         sheet.hidden = false; document.body.classList.add("sheet-open");
         var inr = sheet.querySelector(".sheet-in"); if (inr) inr.scrollTop = 0;
         var x = sheet.querySelector(".sheet-x") || sheet.querySelector("button");
         try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); }
-        C.trackOnce("도움받기 버튼 · " + C.pageName(C.page), "위쪽 '도움받기'를 누른 방문 수");
         if (opt.onHelpOpen) opt.onHelpOpen();
       };
-      var closeSheet = function () {
-        if (sheet.hidden) return;
-        sheet.hidden = true; document.body.classList.remove("sheet-open");
+      SHEET.hide = function () {
+        if (!SHEET.open) return;
+        SHEET.open = false; sheet.hidden = true; document.body.classList.remove("sheet-open");
         if (opt.onHelpClose) opt.onHelpClose();
-        try { (lastFocus || hb).focus(); } catch (e) {}
+        try { (lastFocus || hb).focus({ preventScroll: true }); } catch (e) {}
+      };
+      var openSheet = function () {
+        if (SHEET.open) return;
+        C.trackOnce("도움받기 버튼 · " + C.pageName(C.page), "위쪽 '도움받기'를 누른 방문 수");
+        var o = cell(cur, 0); o.sheet = 1; SHEET.under = cur.k; N.push(o); SHEET.show();
+      };
+      var closeSheet = function () {
+        if (!SHEET.open) return;
+        if (cur.sheet) run(-1, function () { SHEET.hide(); var o = cell(cur, 0); delete o.sheet; N.set(o); }); else SHEET.hide();
       };
       hb.addEventListener("click", openSheet);
       sheet.addEventListener("click", function (e) { if (e.target === sheet || (e.target.closest && e.target.closest(".sheet-x, .sheet-close"))) closeSheet(); });
       document.addEventListener("keydown", function (e) {
-        if (sheet.hidden) return;
+        if (!SHEET.open) return;
         if (e.key === "Escape") closeSheet();
         if (e.key === "Tab") { /* 창 안에서만 이동 */
           var f = sheet.querySelectorAll("a[href], button"); if (!f.length) return;
@@ -274,6 +356,7 @@
         }
       });
       C.openHelp = openSheet; C.closeHelp = closeSheet;
+      if (cur.sheet) SHEET.show(); /* 창에서 다른 화면에 다녀왔는데 브라우저가 화면을 새로 연 경우 */
     }
 
     if (top) {

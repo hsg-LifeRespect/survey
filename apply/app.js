@@ -1,4 +1,4 @@
-/* ===== 상담 신청 화면 (20261224e) =====
+/* ===== 상담 신청 화면 (20261224f) =====
    받는 곳(shared/config.js 의 APPLY)을 적었을 때
      ① 적기 → ② 신청 메시지 확인 · 보낼 방법 고르기 → ③ (카카오톡·인스타그램) 붙여넣기 안내 → ④ 보냈는지 확인 → ⑤ 끝
      문자       : 받는 번호와 내용이 채워진 문자 창이 열립니다. 이용자는 보내기만 누릅니다.
@@ -294,9 +294,8 @@
         "자살예방상담전화 · 24시간", '<span class="mdesc">이름과 연락처는 빼고, 아래 글만 담아요.</span><span class="mquote">' + esc(build109()) + "</span>") +
       '</div><details class="trouble" id="trouble"><summary>문자 앱이 열리지 않거나 글이 비어 있나요?</summary><div class="tin"><ul>' + help.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>" +
       '<button type="button" class="btn wide" data-act="copy109">109에 보낼 글 복사하기</button><p class="tnote" id="copy109Note" aria-live="polite"></p></div></details></section>' +
-      '<nav class="nextnav" aria-label="다음에 할 일"><p class="leave">이 화면을 나가면 만든 글은 지워져요.</p>' +
-      '<a class="btn wide" href="../shim/?from=apply-draft" data-go="shim" data-from="apply-draft" data-clear="1">잠깐 쉬어 가기</a>' +
-      '<a class="btn wide" href="../?from=apply-draft" data-go="home" data-from="apply-draft" data-clear="1">처음 화면으로</a></nav>';
+      '<nav class="nextnav one"><p class="leave">이 화면을 나가면 만든 글은 지워져요.</p>' +
+      '<a class="btn wide" href="../?from=apply-draft" data-go="home" data-from="apply-draft">처음 화면으로</a></nav>';
   }
 
   /* ---------- ③ 카카오톡 · 인스타그램 붙여넣기 안내 ---------- */
@@ -383,9 +382,7 @@
       "<li>보낸 메시지는 지워도 신청은 그대로 접수돼요. 가족과 휴대폰을 같이 쓴다면 지워 두셔도 돼요.<span id=\"clipNote\">" + (d.clipCleared ? " 복사해 둔 신청 내용은 지웠어요." : "") + "</span></li>" +
       "</ul></section>" +
       '<section class="r-help">' + C.helpHtml({ title: "기다리는 동안 많이 힘들다면", lead: "신청과 상관없이, 지금 바로 이야기할 수 있어요.", order: ["suicide-109", "crisis-1577"] }) + "</section>" +
-      '<nav class="nextnav" aria-label="다음에 할 일">' +
-      '<a class="btn act wide" href="../shim/?from=apply-done" data-go="shim" data-from="apply-done">잠깐 쉬어 가기</a>' +
-      '<a class="btn wide" href="../?from=apply-done" data-go="home" data-from="apply-done">처음 화면으로</a></nav>';
+      '<nav class="nextnav one"><a class="btn act wide" href="../?from=apply-done" data-go="home" data-from="apply-done">처음 화면으로</a></nav>';
   }
 
   /* ---------- 내용이 없을 때 (새로 열었거나 보낸 뒤) ---------- */
@@ -401,14 +398,16 @@
     return '<section class="panel"><h1 class="ptitle" tabindex="-1">지금은 문자 신청을 받지 않아요</h1>' +
       '<p class="plead">전화로 상담을 받을 수 있어요. 편한 번호를 골라 주세요.</p></section>' +
       '<section class="r-help">' + C.helpHtml({ title: false, order: ["center", "crisis-1577", "suicide-109"] }) + "</section>" +
-      '<div class="nextnav"><a class="btn wide" data-go="home" data-from="apply-header" href="../?from=apply-header">처음 화면으로</a></div>';
+      '<nav class="nextnav one"><a class="btn wide" data-go="home" data-from="apply-header" href="../?from=apply-header">처음 화면으로</a></nav>';
   }
 
   /* ---------- 그리기 · 이동 ---------- */
   var VIEWS = DRAFT ? { write: viewWrite, check: viewMade, lost: viewLost, soon: viewSoon } : { write: viewWrite, check: viewCheck, how: viewHow, confirm: viewConfirm, done: viewDone, lost: viewLost, soon: viewSoon };
+  var N = C.nav, seen = []; /* seen[칸 번호] = 그 칸에서 보여 준 화면 */
   function render(v) {
-    cur.view = v;
-    app.innerHTML = '<div class="view view-' + v + '">' + VIEWS[v]() + "</div>";
+    cur.view = v; seen[N.state().d] = v;
+    /* 맨 위에는 언제나 바로 이전 화면으로 가는 '←'. 보낸 뒤에는 앞 단계의 내용이 이미 지워져 있으므로 넣지 않습니다 */
+    app.innerHTML = '<div class="view view-' + v + '">' + (v === "done" ? "" : '<nav class="backrow" aria-label="이전 화면">' + C.backHtml() + "</nav>") + VIEWS[v]() + "</div>";
     window.scrollTo(0, 0);
     var t = app.querySelector(".ptitle");
     if (t && v !== "write") { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
@@ -426,8 +425,13 @@
   }
   function go(v, replace) {
     if (location.hash === "#" + v) { route(); return; }
-    if (replace) { history.replaceState(null, "", "#" + v); route(); }
+    if (replace) { history.replaceState(history.state, "", "#" + v); route(); }
     else location.hash = v;
+  }
+  /* 앞에서 지나온 화면이면 그 칸으로 되돌아가고, 없으면 새로 엽니다. '내용 고치기'를 여러 번 눌러도 뒤로가기가 길어지지 않습니다 */
+  function to(v) {
+    for (var d = N.state().d, i = d - 1; i >= 0; i--) if (seen[i] === v) { N.to(d - i, "#" + v); return; }
+    go(v);
   }
   window.addEventListener("hashchange", route);
 
@@ -493,8 +497,6 @@
 
     /* 만든 문자 쓰기(받는 곳이 비어 있을 때): 전화·문자 앱은 링크가 바로 엽니다. 화면은 그대로 두어 보면서 읽을 수 있게 합니다. */
     if (el.dataset.use) { stat("만든 글 · " + (el.dataset.use === "109" ? "109 문자" : "센터 전화"), "만든 글을 이렇게 쓴 방문 수"); return; }
-    /* 다른 화면으로 나가면 적은 내용을 지웁니다 */
-    if (el.dataset.clear) { F = blank(); return; }
 
     /* 보낼 방법 고르기 */
     if (el.classList.contains("mcard")) {
@@ -529,10 +531,9 @@
     }
 
     var act = el.dataset.act;
-    if (el.id === "edit") { go("write"); return; }
-    if (act === "other") { go("check"); return; }
-    if (act === "how") { go("how"); return; }
-    if (act === "restart") { go("write"); return; }
+    if (el.id === "edit" || act === "restart") { to("write"); return; }
+    if (act === "other") { to("check"); return; }
+    if (act === "how") { to("how"); return; }
     if (act === "copy" || act === "copy109") {
       copyText(act === "copy" ? buildMessage() : build109()).then(function (ok) {
         var n = document.getElementById(act === "copy" ? "recopyNote" : "copy109Note");
@@ -579,6 +580,8 @@
     if (document.visibilityState === "hidden") { if (cur.openedAt) cur.hiddenAt = Date.now(); return; }
     if (cur.openedAt && cur.hiddenAt >= cur.openedAt && (cur.view === "how" || cur.view === "check")) go("confirm");
   });
+  /* '문자 만들기'에서는 화면을 나가면(어느 버튼으로 나가든) 적은 내용을 지웁니다. 전화·문자 앱을 여는 것은 나가는 것이 아니라서 그대로 남습니다 */
+  if (DRAFT) window.addEventListener("pagehide", function () { F = blank(); });
   window.addEventListener("pageshow", function (e) {
     if (e.persisted && DRAFT) { route(); return; } /* 나갔다가 뒤로 왔을 때, 지운 내용이 화면에 남아 있지 않게 */
     if (e.persisted && cur.openedAt && (cur.view === "how" || cur.view === "check")) go("confirm");
@@ -618,11 +621,11 @@
   if (footSend) footSend.hidden = C.applyMode !== "send";
   if (foot && C.statsOn) foot.insertAdjacentHTML("beforeend", "<p>이용 통계(몇 번 눌렸는지)만 수집되고, 적은 내용은 통계에 들어가지 않습니다.</p>");
   var bn = document.getElementById("bnameLink");
-  if (bn) bn.addEventListener("click", function (e) { if (cur.view === "write") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
+  if (bn) bn.addEventListener("click", function (e) { e.preventDefault(); if (cur.view === "write" || cur.view === "soon") window.scrollTo({ top: 0, behavior: "smooth" }); else to("write"); });
   /* 적은 내용은 저장하지 않으므로, 새로 열었을 때 뒤 단계 주소(#check 등)로 들어오면 '비어 있어요' 안내를 보여 줍니다. */
   var first = (location.hash || "").replace(/^#/, "");
   if (C.applyOn && first && first !== "write") {
-    history.replaceState(null, "", location.pathname + location.search + "#write");
+    history.replaceState(history.state, "", location.pathname + location.search + "#write");
     render(["check", "how", "confirm", "done"].indexOf(first) >= 0 ? "lost" : "write");
   } else route();
 })();
