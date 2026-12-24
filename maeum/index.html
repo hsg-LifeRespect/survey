@@ -2,12 +2,25 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>구름마음 자가검진</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>구름마음 · 마음 검진</title>
+<meta name="description" content="우울, 불안, 스트레스 등 요즘 마음 상태를 날씨로 살펴보는 익명 자가검진이에요. 검진마다 1~3분이면 돼요.">
+<meta name="theme-color" content="#f3f8fd">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="횡성 마음 쉼터">
+<meta property="og:title" content="구름마음 · 마음 검진">
+<meta property="og:description" content="우울, 불안, 스트레스 등 요즘 마음 상태를 날씨로 살펴보는 익명 자가검진이에요. 검진마다 1~3분이면 돼요.">
+<meta property="og:image" content="../shared/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="../shared/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../shared/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../shared/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261120a">
+<link rel="stylesheet" href="../shared/common.css?v=20261224b">
+<link rel="stylesheet" href="style.css?v=20261224b">
 </head>
-<body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<body data-sec="maeum" data-view="home"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="hanwoo" viewBox="0 0 200 130">
       <path class="cw-tail" d="M152 50 C168 56 170 78 163 98"/>
@@ -28,22 +41,20 @@
   </defs>
 </svg>
 
+<div class="bgs" aria-hidden="true"><i class="b-home"></i></div>
 <div class="sky" aria-hidden="true"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
 
+<header class="top"><div class="top-in">
+  <div class="brand"><a href="../?from=maeum-header" data-go="home" data-from="maeum-header" aria-label="횡성 마음 쉼터 처음 화면으로"><img class="loc-logo" src="../shared/logo.png" alt="횡성군" width="207" height="150"></a><span class="bname"><a href="./#home">마음 검진</a></span></div>
+  <div class="tools">
+    <button type="button" class="tb fsb">글자<span class="wide-only">&nbsp;크기</span></button>
+    <button type="button" class="tb helpb" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span>도움받기</span></button>
+  </div>
+</div></header>
 <div class="wrap">
-  <header class="top">
-    <button class="brand" id="brand" type="button"><i aria-hidden="true"></i>구름마음<img class="loc-logo" alt="횡성군" width="207" height="150" src="../shared/logo.png"></button>
-    <div class="tools">
-      <div class="fs" role="group" aria-label="글자 크기">
-        <button type="button" class="s0" data-fs="0" aria-label="글자 보통" aria-pressed="true">가</button>
-        <button type="button" class="s1" data-fs="1" aria-label="글자 크게" aria-pressed="false">가</button>
-        <button type="button" class="s2" data-fs="2" aria-label="글자 아주 크게" aria-pressed="false">가</button>
-      </div>
-      <a class="help-link" data-go="home" data-from="maeum-header" href="../?ref=maeum-header">처음 화면</a>
-    </div>
-  </header>
-
   <main id="app"></main>
+
+  <section id="help" aria-label="도움받을 곳"></section>
 
   <section id="faq" aria-label="자주 묻는 질문">
     <h2>자주 묻는 질문</h2>
@@ -51,21 +62,18 @@
     <details><summary>내가 한 답변이 저장되나요?</summary><p>답변과 점수는 이 화면 안에서만 계산되고 저장하거나 전송하지 않습니다. 창을 닫으면 사라집니다.<span class="stats-note" hidden> 이용 통계만 수집됩니다.</span></p></details>
     <details><summary>점수가 높게 나오면 어떻게 해야 하나요?</summary><p>결과 화면에 안내된 단계별 방법을 먼저 살펴보시고, 불편이 이어지면 횡성군 정신건강복지센터 등 전문 기관에 상담해 보세요. 점수와 관계없이 힘들다면 언제든 상담할 수 있습니다.</p></details>
     <details><summary>얼마나 자주 해 보면 좋을까요?</summary><p>우울과 불안 검진은 지난 2주를 기준으로 하므로, 2주 이상 간격을 두고 다시 해 보시길 권합니다. 마음이 크게 힘들 때는 간격과 관계없이 상담을 먼저 받으세요.</p></details>
-    <details><summary>상담은 비용이 드나요?</summary><p>비용과 이용 방법은 다를 수 있으니 먼저 전화로 문의해 주세요. 어느 번호에 전화할지 모르겠다면 아래 "도움이 필요하시다면?"에서 내 상황에 맞는 번호를 찾아보세요.</p></details>
+    <details><summary>상담은 비용이 드나요?</summary><p>비용과 이용 방법은 다를 수 있으니 먼저 전화로 문의해 주세요. 센터에 문의하면 전문 심리상담 8회를 지원하는 정신건강 심리상담 바우처를 이용할 수 있는지도 안내받을 수 있습니다(소득에 따라 본인부담 0~50%). 어느 번호에 전화할지 모르겠다면 위쪽 '도움받기'에서 내 상황에 맞는 번호를 찾아보세요.</p></details>
   </section>
 
-  <section id="help" aria-label="도움이 필요하시다면?">
-    <p class="help-mini" id="helpMini"></p>
-    <div class="crisis" id="crisisBox"></div>
-  </section>
-
-  <section id="sister" class="sister" aria-label="다른 쉼터">
+  <section id="sister" class="sister" aria-label="잠깐 쉬어 가기">
     <div>
       <b>잠깐 숨 돌리고 가실래요?</b>
-      <span>구름이와 이야기하기, 호흡 가이드, 마음 카드, OX 퀴즈가 있는 쉼 공간이에요.</span>
+      <span>지친 마음이 잠깐 머물다 갈 수 있는 쉼 공간이에요.</span>
     </div>
-    <a class="btn" data-go="shim" data-from="maeum-home" href="../shim/?ref=maeum-home">숨쉼 열기 →</a>
+    <a class="btn" data-go="shim" data-from="maeum-home" href="../shim/?from=maeum-home">숨쉼 열기</a>
   </section>
+
+  <div class="pasture-end" id="pasture" aria-hidden="true"></div>
 
   <footer>
     <p>이 검진은 마음 상태를 가늠해 보는 참고용 선별 도구이며, 의학적 진단이 아닙니다. 점수와 관계없이 불편이 이어지면 정신건강의학과나 지역 정신건강복지센터와 상담해 보세요.</p>
@@ -74,8 +82,8 @@
 
 </div>
 
-<script src="../shared/config.js?v=20261120a"></script>
-<script src="../shared/common.js?v=20261120a"></script>
-<script src="app.js?v=20261120a"></script>
+<script src="../shared/config.js?v=20261224b"></script>
+<script src="../shared/common.js?v=20261224b"></script>
+<script src="app.js?v=20261224b"></script>
 </body>
 </html>

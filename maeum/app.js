@@ -95,7 +95,7 @@ var TESTS = {
   sbq: {
     tag: "마음 안전", name: "마음 안전 점검", sub: "자살 행동 척도 (SBQ-R)", period: "아래 질문에 가장 가까운 답을 골라 주세요.",
     desc: "힘든 마음에 대한 4가지 질문으로, 지금 도움이 필요한 신호가 있는지 살펴봅니다. 답하기 어려운 질문이 있을 수 있어요.",
-    intro: "답하기 어려운 질문이 있을 수 있어요. 힘들면 언제든 멈추셔도 되고, 지금 힘들다면 화면 아래의 연락처로 바로 이야기할 수 있습니다.",
+    intro: "답하기 어려운 질문이 있을 수 있어요. 힘들면 언제든 멈추셔도 되고, 지금 힘들다면 위쪽 '도움받기'를 눌러 바로 이야기할 수 있습니다.",
     minutes: 1, hideScore: true, moodFloor: 1, alwaysCrisis: true,
     minScore: 3, minName: "해당 신호 없음",
     minText: "모든 질문에 '없다'고 답하셨어요. 지금은 마음이 편안한 상태로 보여요. 그래도 힘든 일이 생기면 점수와 상관없이 언제든 이야기해도 괜찮습니다.",
@@ -154,7 +154,7 @@ var ACTIONS = {
     ["취침 전 화면 보는 시간을 줄여 보세요", "오늘 할 수 있는 작은 일 하나만 정해서 해 보세요", "2주 뒤 이 검진을 다시 해 보세요"],
     ["하루 중 가장 컨디션이 좋은 시간에 가벼운 산책을 해 보세요", "지금 느끼는 감정을 믿을 만한 사람에게 이야기해 보세요", "상담 예약을 이번 주 안에 해 보세요"],
     ["혼자 견디지 말고 가까운 사람에게 지금 상태를 알려 주세요", "정신건강의학과나 센터 상담을 가까운 날짜로 잡아 보세요", "잠과 식사를 최소한이라도 챙겨 보세요"],
-    ["오늘 안에 가족이나 가까운 사람에게 힘든 상태를 알려 주세요", "아래 연락처로 전화해 상담을 받아 보세요", "되도록 빨리 정신건강의학과 진료를 받아 보세요"]
+    ["오늘 안에 가족이나 가까운 사람에게 힘든 상태를 알려 주세요", "위의 번호로 전화해 상담을 받아 보세요", "되도록 빨리 정신건강의학과 진료를 받아 보세요"]
   ],
   gad7: [
     ["지금의 휴식 방법을 꾸준히 이어 가세요", "가벼운 운동이나 스트레칭을 생활에 넣어 보세요", "충분히 자고 규칙적으로 식사하세요"],
@@ -164,7 +164,7 @@ var ACTIONS = {
   ],
   sbq: [
     ["지금 힘든 일이 있다면 믿을 만한 사람에게 이야기해 보세요", "잠과 식사를 규칙적으로 챙겨 보세요", "필요할 때 언제든 아래 번호로 연락하세요"],
-    ["오늘 안에 가족이나 가까운 사람에게 지금 마음을 이야기해 주세요", "아래 연락처로 지금 전화해서 상담을 받아 보세요", "혼자 있지 않도록 가까운 사람과 함께 있어 주세요"]
+    ["오늘 안에 가족이나 가까운 사람에게 지금 마음을 이야기해 주세요", "109로 지금 전화하거나 문자를 보내 보세요", "혼자 있지 않도록 가까운 사람과 함께 있어 주세요"]
   ],
   nss: [
     ["지금의 휴식 방법을 꾸준히 이어 가세요", "가벼운 산책이나 스트레칭을 생활에 넣어 보세요", "충분히 자고 규칙적으로 식사하세요"],
@@ -181,7 +181,7 @@ var ACTIONS = {
 
 var linkNums = Common.linkNums; /* 전화번호 링크 (공통 파일) */
 
-Common.initFs(); /* 글자 크기 (공통 파일) */
+Common.mountTop(); /* 머리글: 글자 크기, 도움받기 창 (공통 파일) */
 
 /* 통계는 공통 파일(shared/config.js의 GC_CODE)이 켭니다. 통계가 켜져 있을 때만 "이용 통계만 수집됩니다" 문구를 보여 줍니다. */
 function loadStats() {
@@ -189,24 +189,14 @@ function loadStats() {
   document.querySelectorAll(".stats-note").forEach(function (el) { el.hidden = false; });
 }
 
-/* 통계 보내기, 전화 버튼 집계, 사이트 이동 집계는 모두 공통 파일(shared/common.js)이 처리합니다.
+/* 통계 보내기, 전화·문자 버튼 집계, 사이트 이동 집계는 모두 공통 파일(shared/common.js)이 처리합니다.
    여기서는 검진 완료 때 부르는 이름만 연결합니다. (보내는 것은 횟수뿐, 답변과 점수는 보내지 않습니다.) */
 var track = Common.track, onceThisVisit = Common.once;
 
-/* 상담 연락처는 shared/config.js 한 곳에서만 관리합니다. */
-var CONTACTS = SITE_CONFIG.CONTACTS, EMERG = SITE_CONFIG.EMERGENCY;
-function contactSpans() {
-  return CONTACTS.map(function (c) { return '<span><em class="when">' + c.when + "</em>" + c.label + ' <span class="num">' + c.num + "</span> (" + c.note + ")</span>"; }).join("");
-}
-function emergencySpan() { return '<span><em class="when">' + EMERG.when + '</em><span class="num">' + EMERG.num + "</span></span>"; }
-function contactRows() {
-  return CONTACTS.map(function (c) { return '<div class="row"><span>' + c.when + "<small>" + c.label + " (" + c.note + ')</small></span><span class="num">' + c.num + "</span></div>"; }).join("");
-}
+/* 상담 연락처는 shared/config.js 한 곳에서만 관리하고, 모양은 공통 연락처 상자(Common.helpHtml)를 씁니다. */
 function fillContacts() {
-  var mini = document.getElementById("helpMini");
-  if (mini) mini.innerHTML = "힘들면 언제든 멈추고 연락하세요 · " + CONTACTS.map(function (c) { return '<span class="num">' + c.num + "</span>" + (c.key === "center" ? " (센터, 주간)" : ""); }).join(" · ");
-  var box = document.getElementById("crisisBox");
-  if (box) box.innerHTML = "<b>지금 많이 힘들다면 혼자 견디지 마세요</b>" + contactSpans() + emergencySpan();
+  var box = document.getElementById("help");
+  if (box) box.innerHTML = Common.helpHtml();
 }
 
 var app = document.getElementById("app");
@@ -277,17 +267,16 @@ function sceneHtml(m) {
     '<div class="wcap"><span class="wname">오늘 마음 날씨 · ' + w.name + '</span><span class="wtext">' + w.text + "</span></div></div>";
 }
 
-/* 첫 화면 오른쪽(휴대폰에서는 소개 아래)에 놓이는 횡성 목장 풍경 */
-var HERO_SCENE = '<div class="hero-scene" aria-hidden="true"><svg viewBox="0 0 440 270" preserveAspectRatio="xMidYMid meet">' +
-  '<path d="M0 150 L60 108 L120 140 L200 84 L280 134 L350 100 L440 138 L440 270 L0 270Z" fill="var(--ridge)"/>' +
-  '<path d="M0 178 C100 138 200 168 300 150 C360 140 410 152 440 148 L440 270 L0 270Z" fill="var(--hill1)"/>' +
-  '<path d="M0 212 C120 178 240 208 440 180 L440 270 L0 270Z" fill="var(--hill2)"/>' +
-  '<path d="M0 242 C150 218 300 242 440 224 L440 270 L0 270Z" fill="var(--hill3)"/>' +
-  '<use href="#hanwoo" x="40" y="148" width="130" height="84.5"/>' +
-  '<use href="#hanwoo" transform="translate(342 170) scale(-1 1)" x="0" y="0" width="92" height="59.8"/>' +
-  '<use href="#hanwoo" x="190" y="198" width="56" height="36.4"/>' +
-  '<text x="220" y="262" text-anchor="middle" font-family="Gowun Dodum, Noto Sans KR, sans-serif" font-size="13" letter-spacing="0.6" fill="var(--fg)" opacity="0.72">산과 들, 한우의 고장 횡성</text>' +
-  "</svg></div>";
+/* 첫 화면 맨 아래에 놓이는 횡성 목장 풍경 */
+var HERO_SCENE = '<svg viewBox="0 0 440 150" preserveAspectRatio="xMidYMax slice">' +
+  '<path d="M0 60 L60 30 L120 54 L200 14 L280 50 L350 24 L440 52 L440 150 L0 150Z" fill="var(--ridge)"/>' +
+  '<path d="M0 84 C100 52 200 76 300 62 C360 54 410 64 440 60 L440 150 L0 150Z" fill="var(--hill1)"/>' +
+  '<path d="M0 110 C120 84 240 108 440 86 L440 150 L0 150Z" fill="var(--hill2)"/>' +
+  '<path d="M0 132 C150 116 300 134 440 120 L440 150 L0 150Z" fill="var(--hill3)"/>' +
+  '<use href="#hanwoo" x="44" y="58" width="100" height="65"/>' +
+  '<use href="#hanwoo" transform="translate(372 76) scale(-1 1)" x="0" y="0" width="76" height="49.4"/>' +
+  '<use href="#hanwoo" x="196" y="96" width="46" height="29.9"/>' +
+  "</svg>";
 
 function renderHome() {
   flowId++;
@@ -295,20 +284,20 @@ function renderHome() {
   document.body.classList.remove("quiz-mode", "result-mode");
   setMood(null);
   state = { id: null, i: 0, ans: [] };
-  var cards = ORDER.map(function (id) {
+  var rows = ORDER.map(function (id) {
     var t = TESTS[id];
-    return '<button class="test-card" type="button" data-test="' + id + '">' +
-      '<span class="tag">' + t.tag + " · " + t.sub + "</span>" +
-      "<h2>" + t.name + "</h2><p>" + t.desc + "</p>" +
-      '<span class="meta"><span>' + t.items.length + "문항 · 약 " + t.minutes + '분</span><span class="go">시작</span></span></button>';
+    return '<button class="test-row" type="button" data-test="' + id + '">' +
+      '<span class="tr-top"><span class="tr-tag">' + t.tag + '</span><span class="tr-len">' + t.items.length + "문항 · 약 " + t.minutes + "분</span></span>" +
+      '<span class="tr-name">' + t.name + '</span><span class="tr-src">' + t.sub + '</span><span class="chev" aria-hidden="true"></span></button>';
   }).join("");
   app.innerHTML =
-    '<div class="hero-band"><section class="hero"><p class="eyebrow">횡성 마음건강 자가검진</p>' +
-    "<h1>구름처럼 가볍게,<br>내 마음을 살펴보세요</h1>" +
-    "<p>몇 가지 질문에 답하면 요즘 마음 상태를 가늠할 수 있는 결과를 알려 드립니다.</p>" +
-    '<div class="facts"><span>회원가입 없음</span><span>이름·연락처 입력 없음</span><span>1~3분 소요</span></div></section>' + HERO_SCENE + "</div>" +
-    '<section class="tests" aria-label="검진 선택">' + cards + "</section>" +
+    '<section class="hero"><h1>구름처럼 가볍게,<br>내 마음을 살펴보세요</h1>' +
+    '<p class="lead">몇 가지 질문에 답하면 요즘 마음 상태를 가늠할 수 있는 결과를 알려 드립니다.</p>' +
+    '<p class="facts"><span>구름마음 자가검진</span><span>회원가입 없음</span><span>이름·연락처 입력 없음</span></p></section>' +
+    '<section class="tests" aria-label="검진 고르기"><h2 class="tests-h">검진을 하나 골라 주세요</h2>' + rows + "</section>" +
     '<div class="notice"><p><b>이렇게 답해 주세요</b></p><p>생각을 오래 하기보다, 지난 2주 동안의 내 모습에 가장 가까운 답을 골라 주세요. 맞고 틀린 답은 없습니다.</p></div>';
+  var past = document.getElementById("pasture");
+  if (past && !past.firstChild) past.innerHTML = HERO_SCENE;
   window.scrollTo(0, 0);
 }
 
@@ -332,11 +321,12 @@ function renderQuestion(mode) {
   app.innerHTML =
     '<section class="panel' + (mode === "enter" ? "" : " stay") + '" aria-live="polite"><div class="panel-head"><h2>' + t.name + '</h2><span class="count">' + (state.i + 1) + " / " + n + "</span></div>" +
     '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + state.i + '"><div style="width:' + startPct + '%"></div></div>' +
-    '<div class="' + stageCls + '"><p class="period">' + t.period + "</p>" + (t.intro && state.i === 0 ? '<p class="note intro">' + t.intro + "</p>" : "") +
+    '<div class="' + stageCls + '"><p class="period">' + t.period + "</p>" + (state.i === 0 ? '<p class="note intro">' + (t.intro || t.desc) + "</p>" : "") +
     '<p class="q">' + esc(t.items[state.i]) + "</p>" +
     '<div class="opts">' + opts + "</div></div>" +
     '<div class="nav"><button class="btn" type="button" id="prev">' + (state.i === 0 ? "처음으로" : "이전") + "</button>" +
-    (state.i === n - 1 ? '<button class="btn primary" type="button" id="next"' + (sel === undefined ? " disabled" : "") + ">결과 보기</button>" : "") + "</div></section>";
+    (state.i === n - 1 ? '<button class="btn primary" type="button" id="next"' + (sel === undefined ? " disabled" : "") + ">결과 보기</button>" : "") + "</div>" +
+    '<p class="qhelp">힘들면 언제든 멈추셔도 돼요. 위쪽 \'도움받기\'를 누르면 바로 연락할 수 있어요.</p></section>';
   shownPct = target;
   if (startPct !== target) {
     requestAnimationFrame(function () {
@@ -374,23 +364,34 @@ function goNext(my) {
 }
 
 /* 쉬어 가기 카드: 구름이와 이야기하기(챗봇) · 숨쉼 */
+var GU_SVG = '<svg viewBox="0 0 120 84" aria-hidden="true"><g class="gu-b"><ellipse cx="60" cy="56" rx="50" ry="22"/><circle cx="40" cy="42" r="22"/><circle cx="70" cy="34" r="27"/><circle cx="92" cy="48" r="16"/></g><ellipse class="gu-e" cx="50" cy="52" rx="3.4" ry="4"/><ellipse class="gu-e" cx="72" cy="52" rx="3.4" ry="4"/><path class="gu-m" d="M56 60 Q61 64.5 66 60"/><circle class="gu-c" cx="41" cy="60" r="5"/><circle class="gu-c" cx="81" cy="60" r="5"/></svg>';
 function restHtml() {
-  var cloud = '<svg viewBox="0 0 120 84" aria-hidden="true"><g class="gu-b"><ellipse cx="60" cy="56" rx="50" ry="22"/><circle cx="40" cy="42" r="22"/><circle cx="70" cy="34" r="27"/><circle cx="92" cy="48" r="16"/></g><ellipse class="gu-e" cx="50" cy="52" rx="3.4" ry="4"/><ellipse class="gu-e" cx="72" cy="52" rx="3.4" ry="4"/><path class="gu-m" d="M56 60 Q61 64.5 66 60"/><circle class="gu-c" cx="41" cy="60" r="5"/><circle class="gu-c" cx="81" cy="60" r="5"/></svg>';
   var petals = "";
   for (var i = 0; i < 6; i++) petals += '<ellipse cx="40" cy="22" rx="10" ry="16" transform="rotate(' + (i * 60) + ' 40 40)"/>';
   var flower = '<svg viewBox="0 0 80 80" aria-hidden="true"><g class="fl-p">' + petals + '</g><circle class="fl-c" cx="40" cy="40" r="9"/></svg>';
-  return '<div class="rest"><h3>잠깐 쉬어 가고 싶다면</h3><p>마음을 조금 가볍게 할 수 있는 곳이 있어요. 마음이 가는 쪽을 골라 보세요.</p><div class="rest-opts">' +
-    '<a class="rest-opt" data-go="chat" data-from="maeum-result" href="../chat/?ref=maeum-result"><span class="rest-ic">' + cloud + '</span><span class="rest-tx"><b>구름이와 이야기하기</b><small>지금 마음을 고르면, 쉬어 갈 방법을 함께 찾아 줘요</small></span><span class="rest-go" aria-hidden="true">→</span></a>' +
-    '<a class="rest-opt" data-go="shim" data-from="maeum-result" href="../shim/?ref=maeum-result"><span class="rest-ic">' + flower + '</span><span class="rest-tx"><b>숨쉼에서 쉬어 가기</b><small>꽃을 따라 숨 고르기, 마음 카드, OX 퀴즈</small></span><span class="rest-go" aria-hidden="true">→</span></a>' +
-    "</div></div>";
+  return '<section class="rest"><h3>잠깐 쉬어 가고 싶다면</h3><p>마음을 조금 가볍게 할 수 있는 곳이 있어요. 마음이 가는 쪽을 골라 보세요.</p><div class="rest-opts">' +
+    '<a class="rest-opt" data-go="chat" data-from="maeum-result" href="../chat/?from=maeum-result"><span class="rest-ic r-gu">' + GU_SVG + '</span><span class="rest-tx"><b>구름이와 이야기하기</b><small>지금 마음을 고르면, 쉬어 갈 방법을 함께 찾아 줘요</small></span><span class="chev" aria-hidden="true"></span></a>' +
+    '<a class="rest-opt" data-go="shim" data-from="maeum-result" href="../shim/?from=maeum-result"><span class="rest-ic">' + flower + '</span><span class="rest-tx"><b>숨쉼에서 쉬어 가기</b><small>꽃을 따라 숨 고르기, 마음 카드, OX 퀴즈</small></span><span class="chev" aria-hidden="true"></span></a>' +
+    "</div></section>";
 }
+
+/* 상당한 수준일 때: 연락처 아래에 '전화가 아직 망설여진다면'. 상담 신청이 켜져 있으면 문자 신청과 구름이, 꺼져 있으면 구름이만 */
+function chatHtml() {
+  var ap = Common.applyOn;
+  return '<section class="rest rest-chat"><h3>전화가 아직 망설여진다면</h3><p>' + (ap ? "문자로 남겨도 되고, 구름이와 먼저 이야기해도 돼요. 지금 고르지 않으셔도 괜찮아요." : "먼저 구름이와 짧게 이야기해 보세요. 마음을 잠시 가라앉히고, 도움받을 곳도 함께 찾아 드려요.") + '</p><div class="rest-opts">' +
+    (ap ? '<a class="rest-opt rest-apply" data-go="apply" data-from="maeum-result-apply" href="' + Common.esc(Common.applyHref("maeum-result-apply")) + '"><span class="rest-ic r-msg">' + Common.icon("msg") + '</span><span class="rest-tx"><b>' + Common.esc(window.SITE_CONFIG.APPLY.BUTTON) + '</b><small>센터에서 먼저 연락드려요. 검진 점수는 함께 가지 않아요.</small></span><span class="chev" aria-hidden="true"></span></a>' : "") +
+    '<a class="rest-opt" data-go="chat" data-from="maeum-result-high" href="../chat/?from=maeum-result-high"><span class="rest-ic r-gu">' + GU_SVG + '</span><span class="rest-tx"><b>구름이와 이야기하기</b><small>천천히, 내 속도대로 이야기해요</small></span><span class="chev" aria-hidden="true"></span></a>' +
+    "</div></section>";
+}
+
+var VOUCHER = "센터에 문의하면 전문 심리상담 8회를 지원하는 정신건강 심리상담 바우처를 이용할 수 있는지도 안내받을 수 있어요(소득에 따라 본인부담 0~50%).";
 
 function renderResult() {
   clearTimeout(advTimer);
   document.body.classList.remove("quiz-mode");
   document.body.classList.add("result-mode");
   var t = TESTS[state.id];
-  track("complete-" + state.id, t.name + " 검진 완료");
+  track("구름마음 · 검진 완료 · " + t.name + "(" + t.tag + ")", "결과 화면을 본 횟수");
   var raw = state.ans.reduce(function (a, b, idx) { return a + (t.itemOpts ? t.itemOpts[idx][b].pt : b); }, 0);
   var shown = t.percent ? raw * 4 : raw;
   var lvIdx = 0;
@@ -399,33 +400,69 @@ function renderResult() {
   var lv = allClear ? { name: t.minName, text: t.minText } : t.levels[lvIdx];
   var unit = t.percent ? "/ 100" : "/ " + t.max;
   var segs = t.levels.map(function (_, j) { return '<div class="' + (j <= lvIdx ? "on" : "") + '"></div>'; }).join("");
-  var labs = t.levels.map(function (l) { return "<span>" + l.name + "</span>"; }).join("");
+  var ends = "<span>" + t.levels[0].name + "</span><span>" + t.levels[t.levels.length - 1].name + "</span>";
   var risk = t.risk !== undefined && state.ans[t.risk] > 0;
-  var concern = state.id === "who5" ? lvIdx <= 1 : lvIdx >= 1;
   var sev = state.id === "who5" ? t.levels.length - 1 - lvIdx : lvIdx;
-  var mood = Math.round(sev / (t.levels.length - 1) * 3);
+  var ratio = sev / (t.levels.length - 1);
+  var mood = Math.round(ratio * 3);
   if (risk) mood = Math.max(mood, 2);
   if (t.moodFloor !== undefined) mood = Math.max(mood, t.moodFloor);
   if (allClear) mood = 0;
   setMood(mood);
-  var riskBox = (risk || t.alwaysCrisis) ?
-    '<div class="crisis"><b>' + (t.crisisTitle || "마지막 문항에 응답하신 내용이 마음에 걸립니다") + '</b><span>죽고 싶거나 스스로를 해치고 싶은 생각이 든다면, 점수와 상관없이 지금 바로 누군가에게 알려 주세요.</span>' + contactSpans() + '' + emergencySpan() + '</div>' : "";
-  /* 결과가 심하지 않을 때(가장 높은 단계 근처가 아니고, 위기 안내가 없을 때)만 쉬어 가기 카드를 보여 줍니다. 마음 안전 점검(sbq)에는 보이지 않습니다. */
-  var mild = !risk && !t.alwaysCrisis && sev / (t.levels.length - 1) < 0.7;
-  var restCard = mild ? restHtml() : "";
-  var others = ORDER.filter(function (x) { return x !== state.id; }).map(function (x) {
-    return '<button class="btn" type="button" data-test="' + x + '">' + TESTS[x].name + "</button>";
+
+  /* 결과 단계마다 가장 중요한 행동을 맨 위에 둡니다.
+     - crisis : 우울 9번 문항 응답, 마음 안전 '도움이 필요한 신호' → 결과 바로 아래 109 전화·문자 (오늘 해 볼 일은 그 아래)
+     - severe : 가장 높은 단계 → 결과 바로 아래 전문가 연락처(센터 먼저)
+     - high   : 중간·상당한 수준(단계 비율 0.5 이상) → 전문가 연락처 + 상담 바우처 안내 → 구름이와 이야기하기 → 오늘 해 볼 일
+     - mild   : 그 밖 → 오늘 해 볼 일 → 쉬어 가기(구름이·숨쉼) → 연락처
+       (마음 안전 점검은 기준 점수 미만이어도 연락처를 늘 보여 주고, 쉬어 가기 카드는 넣지 않습니다.) */
+  var crisis = risk || (t.alwaysCrisis && !allClear && lvIdx >= 1);
+  var tier = crisis ? "crisis" : ratio >= 1 ? "severe" : ratio >= 0.5 ? "high" : "mild";
+  var crisisBox = '<section class="r-help">' + Common.helpHtml({
+    title: t.crisisTitle || "마지막 문항에 응답하신 내용이 마음에 걸립니다",
+    /* 마음 안전 점검은 결과 문장이 같은 내용을 이미 말하므로, 연락처가 한 화면 안에 들어오도록 한 줄 안내를 뺍니다 */
+    lead: t.alwaysCrisis ? "" : "죽고 싶거나 스스로를 해치고 싶은 생각이 든다면, 점수와 관계없이 지금 바로 누군가에게 알려 주세요.",
+    order: ["suicide-109", "crisis-1577", "center"],
+    /* 위급 신호: 109가 먼저이고, 문자 신청은 맨 아래 센터 줄에 '근무 시간에 확인해요' 안내와 함께 둡니다 */
+    apply: { from: "maeum-result-apply", now: true, note: window.SITE_CONFIG.APPLY.NOTE_URGENT }
+  }) + "</section>";
+  var expertBox = '<section class="r-help">' + Common.helpHtml({
+    title: "전문가와 이야기해 보고 싶다면",
+    notes: tier === "high" ? { center: VOUCHER } : null,
+    order: ["center", "crisis-1577", "suicide-109"],
+    /* 상당한 수준(high)은 바로 아래 '전화가 아직 망설여진다면'에 신청이 있어 여기서는 뺍니다(같은 버튼이 두 번 보이지 않게) */
+    apply: tier === "high" ? false : { from: "maeum-result-apply" }
+  }) + "</section>";
+  var calmBox = '<section class="r-help">' + Common.helpHtml(t.alwaysCrisis ? {
+    title: t.crisisTitle, lead: "죽고 싶거나 스스로를 해치고 싶은 생각이 든다면, 점수와 관계없이 지금 바로 누군가에게 알려 주세요.",
+    apply: { from: "maeum-result-apply" }
+  } : { title: "필요할 때 언제든 이용하세요", lead: "번호를 누르면 바로 전화를 걸 수 있습니다.", compact: true, apply: { from: "maeum-result-apply" } }) + "</section>";
+  var todo = '<section class="todo"><h3>오늘 해 볼 일</h3><ul>' + ACTIONS[state.id][lvIdx].map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ul></section>";
+
+  /* 가벼운 수준이 아니면 날씨 그림을 아래로 내려, 연락처가 첫 화면에 보이게 합니다 */
+  var urgent = tier !== "mild", scene = sceneHtml(mood);
+  var body;
+  if (tier === "crisis") body = crisisBox + todo + scene;
+  else if (tier === "severe") body = expertBox + todo + scene;
+  else if (tier === "high") body = expertBox + chatHtml() + todo + scene;
+  else body = todo + (t.alwaysCrisis ? "" : restHtml()) + calmBox;
+
+  /* 다른 검진: 활력이 낮게 나오면 우울 점검을 먼저 보여 줍니다(결과 안내 문구와 같은 순서) */
+  var others = ORDER.filter(function (x) { return x !== state.id; });
+  if (state.id === "who5" && lvIdx <= 1) others = ["phq9"].concat(others.filter(function (x) { return x !== "phq9"; }));
+  var otherBtns = others.map(function (x) {
+    return '<button class="other" type="button" data-test="' + x + '"><span class="tr-tag">' + TESTS[x].tag + "</span>" + TESTS[x].name + "</button>";
   }).join("");
+
   app.innerHTML =
-    '<section class="panel"><div class="panel-head"><h2>' + t.name + ' 결과</h2><span class="count">' + t.sub + "</span></div>" + sceneHtml(mood) +
+    '<section class="panel result t-' + tier + '"><div class="panel-head"><h2>' + t.name + ' 결과</h2></div>' + (urgent ? "" : scene) +
     '<div class="score-row">' + (t.hideScore ? "" : '<span class="score">' + shown + " <small>" + unit + "</small></span>") + '<span class="level">' + lv.name + "</span></div>" +
-    '<div class="scale" aria-hidden="true">' + segs + '</div><div class="scale-labels" aria-hidden="true">' + labs + "</div>" +
-    '<p class="advice">' + lv.text + "</p>" + (t.note ? '<p class="note">' + t.note + "</p>" : "") + riskBox +
-    '<div class="todo"><h3>오늘 해 볼 일</h3><ul>' + ACTIONS[state.id][lvIdx].map(function (a) { return "<li>" + a + "</li>"; }).join("") + '</ul></div>' + restCard +
-    '<div class="contact"><h3>' + (concern ? "전문가와 이야기해 보고 싶다면" : "필요할 때 언제든 이용하세요") + "</h3>" +
-    "<p>번호를 누르면 바로 전화를 걸 수 있습니다.</p>" +
-    contactRows() +
-    '<div class="result-actions"><button class="btn primary" type="button" id="again">다시 하기</button><button class="btn" type="button" id="homeBtn">검진 목록</button>' + others + "</div></section>";
+    (tier === "crisis" ? "" : '<div class="scale" aria-hidden="true">' + segs + '</div><div class="scale-ends" aria-hidden="true">' + ends + "</div>") +
+    '<p class="advice">' + lv.text + "</p>" + (t.note ? '<p class="note">' + t.note + "</p>" : "") +
+    body +
+    '<section class="after"><h3>다른 검진도 해 보기</h3><div class="others">' + otherBtns + "</div>" +
+    '<div class="result-actions"><button class="btn" type="button" id="again">다시 하기</button><button class="btn" type="button" id="homeBtn">검진 목록</button></div>' +
+    '<p class="src">' + t.sub + "</p></section></section>";
   linkNums();
   window.scrollTo(0, 0);
 }
@@ -462,8 +499,10 @@ app.addEventListener("click", function (e) {
   }
 });
 
-document.getElementById("brand").addEventListener("click", function () {
-  if (location.hash === "#home" || location.hash === "") renderHome(); else location.hash = "home";
+/* 머리글의 '마음 검진'을 누르면 검진 목록으로 (이미 목록이면 맨 위로) */
+var bn = document.querySelector(".bname a");
+if (bn) bn.addEventListener("click", function (e) {
+  if (location.hash === "#home" || location.hash === "") { e.preventDefault(); renderHome(); }
 });
 function route() {
   var h = location.hash.replace("#", "");

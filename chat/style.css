@@ -15,12 +15,12 @@ body.sheet-open { overflow: hidden; }
 
 /* 위쪽 줄: 뒤로 · 진행 · 도움받기 · 닫기 */
 .cbar { display: flex; align-items: center; gap: 10px; }
-.ib { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--fg);
+.ib { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--fg);
   display: grid; place-items: center; font-size: 1.15rem; line-height: 1; text-decoration: none; padding: 0; }
 .ib:disabled { opacity: .35; cursor: default; }
 .prog { flex: 1; height: 6px; border-radius: 99px; background: var(--card); overflow: hidden; }
 .prog i { display: block; height: 100%; width: 0; background: var(--btn); border-radius: 99px; transition: width .7s ease; }
-.hb { flex: none; height: 42px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--warn-line); background: var(--warn-bg); color: var(--warn-fg); font-size: .92rem; font-weight: 500; }
+.cbar .helpb { flex: none; }
 
 /* 장면 */
 .scene { display: flex; flex-direction: column; min-height: min(calc(100vh - 120px), 760px); min-height: min(calc(100dvh - 120px), 760px); padding-top: 22px; }
@@ -56,27 +56,28 @@ body.sheet-open { overflow: hidden; }
   transition: background .2s, color .2s, opacity .25s, transform .15s; }
 .choices.grid .ch { min-height: 54px; padding: 12px 14px; font-size: 1rem; }
 .choices.grid .ch:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.ch:hover { background: var(--soft); }
+/* 손가락으로 쓰는 기기에서는 누른 자리의 색이 다음 화면에 남지 않게, 마우스가 있을 때만 */
+@media (hover: hover) { .ch:hover { background: var(--soft); } }
 .ch:active { transform: scale(.98); }
 .ch.picked, .ch.picked:hover { background: var(--btn); border-color: var(--btn); color: var(--btn-fg); }
 .choices.lock .ch:not(.picked) { opacity: .35; }
 .ch:disabled { cursor: default; }
 @keyframes chUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.note { margin-top: 12px; font-size: .85rem; color: var(--muted); text-align: center; }
+.note { margin-top: 12px; font-size: .94rem; color: var(--muted); text-align: center; }
 
-/* 연락처 */
-.hc { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
-.hc li { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); border-radius: 18px; padding: 12px 16px; display: grid; gap: 2px; }
-.hc .hw { font-size: .9rem; }
-.hc .hr { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-.hc .hn { font-weight: 500; }
-.hc a.num { font-size: 1.45rem; line-height: 1.3; padding: 2px 0; }
-.hc .ht { font-size: .85rem; opacity: .85; }
+/* 끝인사의 작은 연락처 줄: 말이 끝난 뒤 답과 함께 나타남 */
+.scene .minibox { margin-top: auto; opacity: 0; transition: opacity .5s ease; }
+.scene .minibox.on { opacity: 1; }
+.scene .minibox + .choices { margin-top: 0; padding-top: 14px; }
+
+/* 연락처: 공통 연락처 상자(../shared/common.css) */
+.hbox { margin-top: 4px; }
+.hbox .hcard { padding: 14px 12px; }
 .is-help .text { margin-bottom: 8px; }
 
 /* 연습 장면 */
 .practice { text-align: center; align-items: center; }
-.pcount { font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
+.pcount { font-size: .94rem; color: var(--muted); margin-bottom: 8px; }
 .ptext { font-family: var(--f-display); font-size: clamp(1.38rem, 5.6vw, 1.72rem); line-height: 1.6; min-height: 5.4em;
   display: flex; flex-direction: column; justify-content: center; transition: opacity .28s ease; }
 .ptext.fade { opacity: 0; }
@@ -87,29 +88,34 @@ body.sheet-open { overflow: hidden; }
 .ring .rf { fill: none; stroke: var(--sage); stroke-width: 8; stroke-linecap: round; }
 .ring .rl { position: absolute; inset: 0; display: grid; place-items: center; font-size: .95rem; color: var(--muted); }
 .practice.paused .ptext, .practice.paused .ring { opacity: .45; }
+.psnd { margin-top: 14px; min-height: 44px; }
+/* 숨 고르기: 가운데 동그라미가 숨을 따라 커졌다 작아짐 */
+.k-breath .ring { width: 190px; height: 190px; margin-top: 6px; }
+.k-breath .ptext { min-height: 2.6em; }
+.k-breath .ring .rl { font-size: 1.5rem; color: var(--fg); font-family: var(--f-display); }
+.ring .rd { fill: var(--sage); opacity: .38; transform-origin: 60px 60px; transform: scale(.5); transition: transform 3s ease-in-out; }
+.ring .rd.big { transform: scale(1.08); }
+/* 아무것도 안 하고 1분: 원만 천천히 */
+.k-quiet .ptext { min-height: 3.6em; }
+.k-quiet .ring { width: 168px; height: 168px; }
 .pact { margin-top: auto; padding-top: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .pact .btn { min-height: 50px; padding: 12px 24px; }
 
-.cfoot { margin: 18px 0 0; font-size: .75rem; color: var(--muted); text-align: center; }
+/* 도움받기 창: 공통 스타일(../shared/common.css)을 씁니다 */
+.sheet-lead { color: var(--muted); }
 
-/* 도움받기 시트 (애니메이션 없이 바로 열림) */
-.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(40, 25, 25, .38); display: flex; align-items: flex-end; justify-content: center; }
-.sheet[hidden] { display: none; }
-.sheet-in { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0;
-  padding: 22px 18px max(20px, env(safe-area-inset-bottom)); display: grid; gap: 12px; }
-.sheet-in h2 { font-size: 1.4rem; }
-.sheet-lead { color: var(--muted); font-size: .95rem; }
-.sheet-small { font-size: .82rem; color: var(--muted); }
-.sheet-in .btn { min-height: 52px; }
-.sheet-in .hc li { padding: 10px 14px; }
-.sheet-in .hc a.num { font-size: 1.3rem; }
-
+/* 세로가 짧은 휴대폰: 첫 화면의 안내 글까지 한 번에 보이게 간격만 조금 줄입니다 */
+@media (max-height: 780px) and (max-width: 699px) {
+  .talk { padding-top: 12px; }
+  .talk .gu { width: 80px; margin: 2px 0 12px -4px; }
+  .choices { padding-top: 14px; gap: 8px; }
+  .ch { min-height: 52px; padding-top: 11px; padding-bottom: 11px; }
+}
 @media (min-width: 700px) {
   .gu { width: 104px; }
-  .sheet { align-items: center; }
-  .sheet-in { border-radius: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gu svg, .gu-e { animation: none !important; }
+  .ring .rd { transform: scale(.8); transition: none; opacity: .18; } .ring .rd.big { transform: scale(.8); opacity: .5; }
   .text.going .line.dim { opacity: 1; }
 }

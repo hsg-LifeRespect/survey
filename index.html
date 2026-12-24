@@ -2,59 +2,70 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>횡성 마음 쉼터 · 구름마음 · 숨쉼</title>
-<meta name="description" content="마음 자가검진(구름마음)과 호흡 가이드·마음 건강 퀴즈(숨쉼) 중 골라서 시작해 보세요. 이름이나 연락처 없이 이용할 수 있어요.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="shared/common.css?v=20261120a">
-<link rel="stylesheet" href="shim/style.css?v=20261120a">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>횡성 마음 쉼터 · 마음 검진과 쉼</title>
+<meta name="description" content="횡성군이 마련한 마음건강 공간이에요. 마음 검진, 잠깐 쉬어 가기, 구름이와 이야기를 이름이나 연락처 없이 이용할 수 있어요.">
+<meta name="theme-color" content="#fdf3ec">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="횡성 마음 쉼터">
+<meta property="og:title" content="횡성 마음 쉼터">
+<meta property="og:description" content="마음 검진, 잠깐 쉬어 가기, 구름이와 이야기. 이름이나 연락처 없이 이용할 수 있어요.">
+<meta property="og:image" content="shared/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="shared/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="shared/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="shared/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="shared/common.css?v=20261224b">
+<link rel="stylesheet" href="shim/style.css?v=20261224b">
 <style>
-.choose { text-align: center; padding-top: 6px; }
-.choose h1 { font-family: var(--f-hand); font-weight: 700; font-size: clamp(2.2rem, 8vw, 3.1rem); line-height: 1.2; }
-.choose .lead { margin: 8px auto 0; max-width: 28em; }
-.choose .sproutheart { width: 130px; height: 130px; display: block; margin: 0 auto 2px; overflow: visible; }
-.choose .cards { text-align: left; margin-top: 22px; }
-.card.c-peach { background: linear-gradient(155deg, var(--soft), var(--card) 75%); }
-.card .go { display: inline-block; margin-top: 12px; color: var(--ink); font-weight: 500; }
-.card .meta { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+.hello { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 0 20px; }
+.hello h1 { font-family: var(--f-hand); font-weight: 700; font-size: clamp(2.1rem, 9vw, 2.8rem); line-height: 1.2; }
+.hello .lead { grid-column: 1 / -1; color: var(--muted); font-size: 1.06rem; margin-top: 6px; }
+.hello .sproutheart { width: 84px; height: 84px; display: block; overflow: visible; }
+@media (max-width: 399px) { body[data-sec="home"] .bname { display: none; } }
 </style>
 </head>
-<body data-view="home">
+<body data-view="home" data-sec="home">
 <div class="bgs" aria-hidden="true"><i class="b-home"></i><i class="b-calm"></i><i class="b-blue"></i></div>
 <div class="sky" aria-hidden="true"><div class="cloud c1"></div><div class="cloud c2"></div></div>
+<header class="top"><div class="top-in">
+  <div class="brand"><img class="loc-logo" src="shared/logo.png" alt="횡성군" width="207" height="150"><span class="bname">횡성 마음 쉼터</span></div>
+  <div class="tools">
+    <button type="button" class="tb fsb">글자<span class="wide-only">&nbsp;크기</span></button>
+    <button type="button" class="tb helpb" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span>도움받기</span></button>
+  </div>
+</div></header>
 <div class="wrap">
-  <header class="top">
-    <span class="brand"><img class="loc-logo" src="shared/logo.png" alt="횡성군"><span>횡성 마음 쉼터</span></span>
-    <div class="tools" id="tools"></div>
-  </header>
-  <main class="choose in-up" id="main"></main>
-  <div id="help"></div>
+  <main class="in-up" id="main"></main>
+  <section id="help" aria-label="도움받을 곳"></section>
   <footer id="foot"></footer>
 </div>
-<noscript><p style="padding:16px">구름마음: <a href="maeum/">maeum/</a> · 숨쉼: <a href="shim/">shim/</a></p></noscript>
-<script src="shared/config.js?v=20261120a"></script>
-<script src="shared/common.js?v=20261120a"></script>
-<script src="shared/illus.js?v=20261120a"></script>
+<noscript><p style="padding:16px">마음 검진: <a href="maeum/">maeum/</a> · 잠깐 쉬어 가기: <a href="shim/">shim/</a> · 지금 도움이 필요하면 109(자살예방상담전화), 생명이 위급하면 119</p></noscript>
+<script src="shared/config.js?v=20261224b"></script>
+<script src="shared/common.js?v=20261224b"></script>
+<script src="shared/illus.js?v=20261224b"></script>
 <script>
 (function () {
   var C = window.Common, I = window.Illus;
-  document.getElementById("tools").innerHTML = C.fsHtml;
-  C.initFs();
-  document.getElementById("help").innerHTML = C.crisisHtml();
-  C.linkNums(document.getElementById("help"));
+  C.mountTop();
+  document.getElementById("help").innerHTML = C.helpHtml();
   document.getElementById("foot").innerHTML =
     "<p>이 사이트의 검진은 참고용 선별 도구이며 의학적 진단이 아닙니다.</p>" +
     (C.statsOn ? "<p>이용 통계만 수집됩니다. 이름, 연락처, 답변은 수집하지 않습니다.</p>" : "");
+  function pick(go, href, pic, name, desc, meta) {
+    return '<a class="pick" data-go="' + go + '" data-from="home" href="' + href + '"><span class="pic' + (go === "chat" ? " p-gu" : "") + '">' + pic + "</span>" +
+      '<span class="ptx"><span class="pname">' + name + '</span><span class="pdesc">' + desc + '</span><span class="pmeta">' + meta + '</span></span><span class="chev" aria-hidden="true"></span></a>';
+  }
   document.getElementById("main").innerHTML =
-    I.sprout("R") +
-    '<h1>어디로 <span class="hl">가볼까요?</span></h1>' +
-    '<p class="lead">오늘 마음에 맞는 곳을 골라 보세요. 이름이나 연락처 없이 이용할 수 있어요.</p>' +
-    '<div class="cards">' +
-    '<a class="card c-peach" style="--i:0" data-go="maeum" data-from="home" href="maeum/?ref=home">' + I.icon("talk") +
-      '<span class="tagc">자가검진 · 익명</span><h2>구름마음</h2><p>우울, 불안, 스트레스 등 요즘 내 마음 상태를 날씨로 살펴보는 검진이에요.</p><div class="meta">검사마다 2~5분 걸려요</div><span class="go">검진하러 가기 →</span></a>' +
-    '<a class="card c-green" style="--i:1" data-go="shim" data-from="home" href="shim/?ref=home">' + I.icon("bloom") +
-      '<span class="tagc">쉬어 가기 · 알아가기</span><h2>숨쉼</h2><p>꽃을 따라 숨을 고르는 호흡 가이드와, 마음 건강 오해를 풀어 보는 OX 퀴즈가 있어요.</p><div class="meta">1분부터 가볍게</div><span class="go">쉬러 가기 →</span></a>' +
-    '</div>';
+    '<section class="hello"><h1>오늘 마음은<br>어떠세요?</h1>' + I.sprout("R") +
+    '<p class="lead">횡성군이 마련한 마음건강 공간이에요. 이름이나 연락처 없이 이용할 수 있어요.</p></section>' +
+    '<nav class="choices-list" aria-label="할 수 있는 것">' +
+    pick("maeum", "maeum/?from=home", I.icon("talk"), "마음 검진", "우울, 불안, 스트레스 등 요즘 내 마음 상태를 날씨로 살펴보는 검진이에요.", "구름마음 · 검진마다 1~3분이면 돼요") +
+    pick("shim", "shim/?from=home", I.icon("bloom"), "잠깐 쉬어 가기", "지친 마음이 잠깐 머물다 갈 수 있는 쉼 공간이에요. 그날 마음에 맞는 방법으로 쉬어 가세요.", "숨쉼 · 1분부터 가볍게") +
+    pick("chat", "chat/?from=home", I.gu(), "구름이와 이야기", "요즘 모습을 고르면, 1분 쉬어 갈 방법이나 이야기할 사람을 함께 찾아 드려요.", "구름이 · 3분 안팎") +
+    "</nav>";
 })();
 </script>
 </body>

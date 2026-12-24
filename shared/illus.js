@@ -106,5 +106,39 @@ window.Illus = (function () {
     return '<svg class="ic" viewBox="0 0 60 60" aria-hidden="true"><rect x="5" y="9" width="50" height="34" rx="14" class="ic-a"/><path d="M16 42 L13 54 L28 43Z" class="ic-a"/><path transform="translate(30 26) scale(.27)" d="' + HEART + '" class="ic-b"/></svg>';
   }
 
-  return { motif: motif, hero: hero, sprout: sprout, orb: orb, flowerDot: flowerDot, garden: garden, icon: icon };
+  /* 구름이 얼굴 (안내 캐릭터) */
+  function gu(cls) {
+    return '<svg class="gu-face ' + (cls || "") + '" viewBox="0 0 120 84" aria-hidden="true"><g class="gu-b"><ellipse cx="60" cy="56" rx="50" ry="22"/><circle cx="40" cy="42" r="22"/><circle cx="70" cy="34" r="27"/><circle cx="92" cy="48" r="16"/></g>' +
+      '<ellipse class="gu-e" cx="50" cy="52" rx="3.4" ry="4"/><ellipse class="gu-e" cx="72" cy="52" rx="3.4" ry="4"/><path class="gu-m" d="M56 60 Q61 64.5 66 60"/><circle class="gu-c" cx="41" cy="60" r="5"/><circle class="gu-c" cx="81" cy="60" r="5"/></svg>';
+  }
+
+  /* 동네 한 바퀴: 집에서 나와 한 바퀴 돌아오는 길. svg의 data-on 값에 따라 그 자리에 점선 동그라미가 생깁니다. */
+  function walker(x, y, cls, coat) {
+    return '<g class="' + cls + '"><g transform="translate(' + x + " " + y + ')"><path class="tw-leg" d="M-3 -10 L-5 -1 M3 -10 L6 -1"/><path class="' + coat + '" d="M-10 -9 C-10 -21 -6 -26 0 -26 C6 -26 10 -21 10 -9 C5 -6.5 -5 -6.5 -10 -9Z"/><circle class="' + coat + '" cx="0" cy="-32" r="9"/><circle class="tw-face" cx="1.5" cy="-31.5" r="6.2"/><circle class="tw-eye" cx="0" cy="-32" r="1"/><circle class="tw-eye" cx="4.5" cy="-32" r="1"/></g></g>';
+  }
+  function town() {
+    var tree = function (x, y, s) { return '<g transform="translate(' + x + " " + y + ") scale(" + s + ')"><path class="tw-trunk" d="M0 0 L0 -16"/><circle class="leaf2" cx="0" cy="-26" r="13"/><circle class="leaf" cx="-5" cy="-29" r="8"/></g>'; };
+    var bloom = function (x, y, cls) { var p = ""; for (var k = 0; k < 5; k++) { var a = k * 72 * Math.PI / 180; p += '<circle cx="' + (Math.sin(a) * 4.4).toFixed(1) + '" cy="' + (-Math.cos(a) * 4.4).toFixed(1) + '" r="3.6" class="' + cls + '"/>'; } return '<g transform="translate(' + x + " " + y + ')"><path class="stem" style="stroke-width:2.2" d="M0 13 L0 3"/>' + p + '<circle r="2.6" class="fcent"/></g>'; };
+    var awn = ""; for (var i = 0; i < 6; i++) awn += '<path class="' + (i % 2 ? "tw-white" : "tw-red") + '" d="M' + (248 + i * 9) + " 62 h9 v9 a4.5 4.5 0 0 1 -9 0Z" + '"/>';
+    return '<svg class="wtown" data-on="" viewBox="0 0 360 184" role="img" aria-label="집에서 나와 담장과 가게를 지나 다시 집으로 돌아오는 동네 길 그림">' +
+      '<rect class="tw-sky" width="360" height="184"/><circle class="halo" cx="322" cy="30" r="25"/><circle class="sunf" cx="322" cy="30" r="15"/>' + cloud(30, 14, .62, 8, 18, 3) + cloud(200, 10, .44, 7, 22, 9) +
+      '<path class="h1" d="M0 82 C50 56 96 60 140 74 C190 90 236 58 290 64 C320 68 342 74 360 70 L360 184 L0 184Z"/><path class="h2" d="M0 98 C60 82 120 88 180 90 C240 92 300 82 360 92 L360 184 L0 184Z"/>' +
+      tree(24, 104, .9) + tree(140, 91, .8) + tree(232, 91, 1) + tree(342, 112, 1) +
+      /* 집 */
+      '<rect class="tw-wall" x="52" y="70" width="42" height="28" rx="2"/><path class="tw-roof" d="M46 72 L73 50 L100 72Z"/><rect class="tw-door" x="67" y="82" width="12" height="16" rx="2"/><rect class="sunf" x="56" y="78" width="8" height="8" rx="1.5"/><rect class="sunf" x="83" y="78" width="8" height="8" rx="1.5"/>' +
+      /* 우체통 */
+      '<path class="tw-trunk" d="M118 93 L118 86"/><rect class="tw-red" x="111" y="73" width="14" height="15" rx="4"/><rect class="tw-white" x="114" y="77" width="8" height="2.4" rx="1.2"/>' +
+      /* 담장과 고양이 */
+      '<rect class="tw-brick" x="156" y="77" width="54" height="14" rx="2.5"/><path class="tw-line" d="M156 84 H210 M168 77 V84 M184 77 V84 M200 77 V84 M176 84 V91 M192 84 V91"/>' +
+      '<path class="tw-tail" d="M192 74 C200 74 201 67 197 64"/><ellipse class="tw-cat" cx="184" cy="72" rx="9" ry="5.5"/><circle class="tw-cat" cx="175" cy="67" r="5.4"/><path class="tw-cat" d="M170.5 64.5 L171 58.5 L175 62Z M175.5 62 L179.5 58.5 L179.8 64.5Z"/>' +
+      /* 가게 */
+      '<rect class="tw-wall" x="252" y="62" width="46" height="34" rx="2"/><rect class="tw-door" x="280" y="78" width="12" height="18" rx="2"/><rect class="tw-pane" x="257" y="78" width="18" height="11" rx="1.5"/>' + awn + '<circle class="pet-c" cx="259" cy="93" r="3"/><circle class="leaf2" cx="266" cy="93" r="3"/><circle class="pet-c" cx="273" cy="93" r="3"/>' +
+      /* 한 바퀴 길 */
+      '<ellipse class="tw-road" cx="180" cy="136" rx="160" ry="41"/><ellipse class="tw-lawn" cx="180" cy="132" rx="134" ry="25"/><ellipse class="tw-dash" cx="180" cy="134.5" rx="147" ry="33"/>' +
+      tree(98, 142, .85) + bloom(121, 129, "pet-b") + bloom(138, 134, "pet-c") + bloom(240, 128, "tw-red") + bloom(266, 133, "pet-b") +
+      walker(172, 171, "tw-me", "tw-coat1") + walker(200, 171, "tw-pal", "tw-coat2") + '<path class="tw-pal hflat" transform="translate(186 126) scale(.13)" d="' + HEART + '"/>' +
+      '<circle class="tw-mark m-new" cx="183" cy="69" r="19"/><circle class="tw-mark m-color" cx="118" cy="81" r="14"/><ellipse class="tw-mark m-color" cx="275" cy="68" rx="35" ry="13"/><circle class="tw-mark m-color" cx="240" cy="131" r="13.5"/><rect class="tw-mark m-shop" x="240" y="53" width="70" height="50" rx="14"/></svg>';
+  }
+
+  return { town: town, motif: motif, hero: hero, sprout: sprout, orb: orb, flowerDot: flowerDot, garden: garden, icon: icon, gu: gu };
 })();
