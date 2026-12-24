@@ -1,8 +1,12 @@
-/* ===== 상담 신청 화면 (20261224d) =====
-   흐름: ① 적기 → ② 신청 메시지 확인 · 보낼 방법 고르기 → ③ (카카오톡·인스타그램) 붙여넣기 안내 → ④ 보냈는지 확인 → ⑤ 끝
+/* ===== 상담 신청 화면 (20261224e) =====
+   받는 곳(shared/config.js 의 APPLY)을 적었을 때
+     ① 적기 → ② 신청 메시지 확인 · 보낼 방법 고르기 → ③ (카카오톡·인스타그램) 붙여넣기 안내 → ④ 보냈는지 확인 → ⑤ 끝
      문자       : 받는 번호와 내용이 채워진 문자 창이 열립니다. 이용자는 보내기만 누릅니다.
      카카오톡    : 대화방 입력칸을 미리 채우는 공식 기능이 없어서, 내용을 자동으로 복사한 뒤 센터 채널 대화방을 엽니다.
      인스타그램  : ig.me 링크도 입력칸을 미리 채우는 기능이 없어서, 카카오톡과 같은 방식입니다.
+   받는 곳이 비어 있을 때(문자 만들기)
+     ① 적기 → ② 만든 문자: 센터에 전화해서 읽기 · 109에 문자로 보내기 · 복사하기
+     센터로 간 줄 잘못 아는 일이 없도록, '보냈어요'나 '신청이 끝났어요' 같은 말과 받는 사람이 빈 문자 링크는 쓰지 않습니다.
    개인정보: 적은 내용은 이 화면이 열려 있는 동안 메모리에만 있습니다.
              저장(localStorage · sessionStorage · 쿠키)하지 않고, 서버나 통계로 보내지 않습니다.
              통계에는 '어느 단계까지 몇 번 왔는지'만 쌓입니다(예: 상담 신청 · 보낼 방법 · 문자). */
@@ -24,10 +28,9 @@
   var SMS_NUM = C.applyTo.sms, KAKAO_ID = C.applyTo.kakao, INSTA_ID = C.applyTo.instagram;
   var IOS_JOIN = ["&", "?", "?&", ";"].indexOf(A.SMS_IOS_JOIN) >= 0 ? A.SMS_IOS_JOIN : "&";
   var NOTE_MAX = Math.max(20, Number(A.NOTE_MAX) || 150);
-  var CENTER_TEL = (function () {
-    var c = (window.SITE_CONFIG.CONTACTS || []).filter(function (x) { return x.key === "center"; })[0];
-    return c ? c.num : "";
-  })();
+  var CENTER = (window.SITE_CONFIG.CONTACTS || []).filter(function (x) { return x.key === "center"; })[0] || {}, CENTER_TEL = CENTER.num || "";
+  /* 받는 곳이 비어 있어 '문자 만들기'까지만 될 때 */
+  var DRAFT = C.applyMode === "draft";
 
   /* ---------- 그림 글자 ---------- */
   var SVG = {
@@ -35,7 +38,8 @@
     plane: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21.6 2.6a.9.9 0 0 0-1-.2L2.9 9.6a.9.9 0 0 0 0 1.7l6.9 2.6 2.6 6.9a.9.9 0 0 0 1.7 0l7.2-17.2a.9.9 0 0 0-.2-1zM10.6 12.2 5.7 10.4l11.6-4.8-6.7 6.6zm1.2 1.2 6.7-6.6-4.8 11.5-1.9-4.9z"/></svg>',
     send: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>',
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9zm3 4a1.6 1.6 0 0 1 .8 3v1.6h-1.6V17a1.6 1.6 0 0 1 .8-3z"/></svg>',
-    pen: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7L3 17.3zm17.7-10.2a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7 1.9-1.7z"/></svg>'
+    pen: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7L3 17.3zm17.7-10.2a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7 1.9-1.7z"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15.5 2h-10A2.5 2.5 0 0 0 3 4.5V16h2V4.5a.5.5 0 0 1 .5-.5h10V2zm3 4h-9A2.5 2.5 0 0 0 7 8.5v11A2.5 2.5 0 0 0 9.5 22h9a2.5 2.5 0 0 0 2.5-2.5v-11A2.5 2.5 0 0 0 18.5 6zm.5 13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 .5.5v11z"/></svg>'
   };
 
   /* ---------- 보낼 방법 ---------- */
@@ -69,7 +73,8 @@
   var FROM_TEST = C.from === "maeum-result-apply", URGENT = location.hash === "#now";
 
   /* ---------- 상태: 화면 메모리에만 ---------- */
-  var F = { name: "", phone: "", age: "", times: [], show: "", note: "" };
+  function blank() { return { name: "", phone: "", age: "", times: [], show: "", note: "" }; }
+  var F = blank();
   var cur = { view: "", method: "", copied: null, openedAt: 0, hiddenAt: 0, done: null };
 
   /* ---------- 통계: 몇 번 눌렸는지만 ---------- */
@@ -85,33 +90,35 @@
   }
   function phoneOk(v) { return /^01[016789]\d{7,8}$/.test(phoneDigits(v)); }
 
-  function buildMessage() {
+  /* 양식의 {이름} 같은 자리에 적은 내용을 넣습니다. 넣을 내용이 없는 줄은 빠집니다. */
+  function fillIn(lines) {
     var vals = {
       "꼬리표": A.TAG || "상담 신청",
       "이름": F.name.trim(),
-      "연락처": F.phone ? fmtPhone(F.phone) : (A.NO_PHONE_TEXT || "이 메시지를 보낸 곳으로 연락 부탁드려요"),
+      "연락처": F.phone ? fmtPhone(F.phone) : DRAFT ? "" : (A.NO_PHONE_TEXT || "이 메시지를 보낸 곳으로 연락 부탁드려요"),
       "나이대": F.age,
       "시간": F.times.join(", "),
       "센터이름표시": SHOW_MSG[F.show] || "",
       "하고싶은말": F.note.trim().replace(/\s*\n\s*/g, "\n")
     };
     var out = [];
-    (A.TEMPLATE || []).forEach(function (line) {
-      var blank = false;
+    (lines || []).forEach(function (line) {
+      var empty = false;
       var s = String(line).replace(/\{([^}]+)\}/g, function (all, k) {
         if (!(k in vals)) return all;
-        if (!vals[k]) blank = true;
+        if (!vals[k]) empty = true;
         return vals[k];
       });
-      if (!blank) out.push(s);
+      if (!empty) out.push(s);
     });
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
-  function smsHref() {
-    var body = encodeURIComponent(buildMessage());
-    return "sms:" + SMS_NUM + (isIOS ? IOS_JOIN : "?") + "body=" + body;
-  }
+  function buildMessage() { return fillIn(A.TEMPLATE); }
+  function build109() { return fillIn(A.TEXT_109 || ["안녕하세요. 글로 상담을 받고 싶어요.", "{하고싶은말}"]); }
+
+  function smsLink(num, body) { return "sms:" + num + (isIOS ? IOS_JOIN : "?") + "body=" + encodeURIComponent(body); }
+  function smsHref() { return smsLink(SMS_NUM, buildMessage()); }
 
   /* ---------- 복사 ---------- */
   function legacyCopy(text) {
@@ -158,15 +165,15 @@
 
   /* ---------- 화면 조각 ---------- */
   function steps(n) {
-    var names = ["적기", "확인", "보내기"];
-    return '<ol class="steps" aria-label="신청 단계">' + names.map(function (t, i) {
+    var names = DRAFT ? ["적기", "만든 문자"] : ["적기", "확인", "보내기"];
+    return '<ol class="steps' + (DRAFT ? " s2" : "") + '" aria-label="' + (DRAFT ? "문자 만들기 단계" : "신청 단계") + '">' + names.map(function (t, i) {
       var k = i + 1, cls = k < n ? "done" : k === n ? "on" : "";
       return '<li class="' + cls + '"' + (k === n ? ' aria-current="step"' : "") + '><span class="sn" aria-hidden="true">' + (k < n ? "✓" : k) + "</span>" +
         t + (k < n ? '<span class="vh"> (끝남)</span>' : "") + "</li>";
     }).join("") + "</ol>";
   }
   function urgent() {
-    return '<div class="urgent"><p><b>지금 많이 위험하다면</b> 신청을 기다리지 말고 바로 전화해 주세요.</p><div class="ubtns">' +
+    return '<div class="urgent"><p><b>지금 많이 위험하다면</b> ' + (DRAFT ? "글은 나중에 만들어도 돼요. 바로 전화해 주세요." : "신청을 기다리지 말고 바로 전화해 주세요.") + '</p><div class="ubtns">' +
       '<a class="call" href="tel:109">' + C.icon("phone") + "<span>109 전화하기</span></a>" +
       '<a class="call sub" href="tel:119" aria-label="119 전화하기">' + C.icon("phone") + "<span>119</span></a></div></div>";
   }
@@ -183,48 +190,59 @@
       '<div class="chips ' + (cls || "") + '">' + chipsHtml + "</div>" + err(k) + "</fieldset>";
   }
 
-  /* 시안을 여는 담당자에게만 보이는 안내(실제 사이트의 이용자에게는 보이지 않습니다)
-       받는 곳이 비어 있을 때 : 시험 모드라는 것과, 어디를 채우면 작동하는지
-       받는 곳을 적었을 때   : 내 컴퓨터에서 열면 '받는 곳'이 적은 대로 보여, 올리기 전에 눈으로 확인할 수 있습니다 */
+  /* 담당자에게만 보이는 안내(실제 사이트의 이용자에게는 보이지 않습니다)
+       미리 보기(?apply=preview) : 시험 모드라는 것과, 어디를 채우면 작동하는지
+       내 컴퓨터에서 연 시안       : 받는 곳이 비어 있으면 어디를 채우는지, 적었으면 '받는 곳'이 적은 대로인지 */
   function testNote() {
-    if (C.applyReady && !C.local) return "";
     var bad = C.applyBad.map(function (b) { return "<li>" + esc(b.name) + " ‘" + esc(b.value) + "’을(를) 알아볼 수 없어요. " + esc(b.tip) + "</li>"; }).join("");
-    if (!C.applyReady) return '<div class="testnote"><p><b>시험 모드</b> · ' + (bad ? "받는 곳을 다시 확인해 주세요." : "받는 곳이 비어 있어, 보내도 센터로 가지 않아요.") + "</p>" + (bad ? "<ul>" + bad + "</ul>" : "") +
-      "<p>shared/config.js 맨 위 <b>APPLY</b>에 센터 번호를 적으면 바로 작동해요.</p></div>";
+    var list = bad ? "<ul>" + bad + "</ul>" : "", where = "shared/config.js 맨 위 <b>APPLY</b>에 센터 번호를 적으면 센터로 바로 보낼 수 있어요.";
+    if (C.applyPreview) return '<div class="testnote"><p><b>시험 모드</b> · 센터 정보를 넣은 뒤의 모습이에요. 지금은 받는 곳이 비어 있어, 보내도 센터로 가지 않아요.</p>' + list +
+      "<p>" + where + '</p><p><a href="./?apply=on">지금 이용자에게 보이는 화면으로 바꾸기</a></p></div>';
+    if (!C.local) return "";
+    if (!C.applyReady) return '<div class="testnote"><p><b>담당자 안내</b> · 받는 곳이 비어 있어 ‘문자 만들기’로 보여요.</p>' + list +
+      "<p>" + where + '</p><p><a href="./?apply=preview">센터 정보를 넣은 뒤의 모습 보기</a></p><p>이 안내는 내 컴퓨터에서 열었을 때만 보여요.</p></div>';
     var to = [SMS_NUM && "문자 " + TO.SMS_NUMBER, KAKAO_ID && "카카오톡 " + KAKAO_ID, INSTA_ID && "인스타그램 " + INSTA_ID].filter(Boolean);
-    return '<div class="testnote ok"><p><b>받는 곳</b> · ' + esc(to.join(", ")) + "</p>" + (bad ? "<ul>" + bad + "</ul>" : "") +
-      "<p>이 안내는 내 컴퓨터에서 열었을 때만 보여요.</p></div>";
+    return '<div class="testnote ok"><p><b>받는 곳</b> · ' + esc(to.join(", ")) + "</p>" + list + "<p>이 안내는 내 컴퓨터에서 열었을 때만 보여요.</p></div>";
   }
 
   /* ---------- ① 적기 ---------- */
+  /* 휴대폰 번호를 비워 두면 어디로 연락이 오는지: 실제로 고를 수 있는 방법만 말합니다 */
+  function noPhoneHelp() {
+    if (DRAFT) return "센터가 다시 연락할 번호예요. 비워 두면 글에 들어가지 않아요.";
+    var one = { sms: "문자를 보낸 번호로", kakao: "카카오톡 대화방으로", instagram: "인스타그램 대화창으로" }, many = { sms: "문자 번호", kakao: "카카오톡", instagram: "인스타그램" };
+    return "비워 두면 " + (METHODS.length === 1 ? one[METHODS[0]] : "메시지를 보낸 곳(" + METHODS.map(function (k) { return many[k]; }).join(", ") + ")으로") + " 연락드려요.";
+  }
   function viewWrite() {
     var f = "";
     f += '<div class="fld" id="fld-name"><label class="flab" for="in-name">이름 <span class="tag must">꼭</span></label>' +
       '<p class="fhelp" id="h-name">실명이 부담되면 성이나 불러 드릴 이름만 적어도 돼요.</p>' +
       '<input class="inp" id="in-name" type="text" maxlength="20" autocomplete="name" enterkeyhint="next" value="' + esc(F.name) + '" aria-describedby="h-name e-name" aria-required="true">' + err("name") + "</div>";
     if (A.ASK_PHONE !== false) f += '<div class="fld" id="fld-phone"><label class="flab" for="in-phone">연락받을 휴대폰 번호 <span class="tag">선택</span></label>' +
-      '<p class="fhelp" id="h-phone">비워 두면 메시지를 보낸 곳(문자 번호, 카카오톡, 인스타그램)으로 연락드려요.</p>' +
+      '<p class="fhelp" id="h-phone">' + noPhoneHelp() + "</p>" +
       '<input class="inp" id="in-phone" type="tel" inputmode="tel" maxlength="13" autocomplete="tel" placeholder="010-0000-0000" enterkeyhint="next" value="' + esc(F.phone) + '" aria-describedby="h-phone e-phone">' + err("phone") + "</div>";
     if (A.ASK_AGE !== false) f += group("age", "나이대", false, "", (A.AGES || []).map(function (v) { return chip("age", v, v, F.age === v, true); }).join(""), "");
     f += group("times", "연락받기 편한 시간 (평일)", true, "여러 개 골라도 돼요.", (A.TIMES || []).map(function (v) { return chip("times", v, v, F.times.indexOf(v) >= 0); }).join(""), "");
     f += group("show", "연락드릴 때 센터 이름이 보여도 괜찮을까요?", true, "가족과 휴대폰을 같이 쓴다면 ‘센터 이름 없이’를 골라 주세요.",
       chip("show", "yes", SHOW.yes, F.show === "yes", true) + chip("show", "no", SHOW.no, F.show === "no", true), "c1");
-    if (A.ASK_NOTE !== false) f += '<div class="fld" id="fld-note"><label class="flab" for="in-note">센터에 미리 전하고 싶은 말 <span class="tag">선택</span></label>' +
-      '<p class="fhelp" id="h-note">적지 않아도 괜찮아요. 자세한 이야기는 상담 때 나눠요.</p>' +
+    if (A.ASK_NOTE !== false) f += '<div class="fld" id="fld-note"><label class="flab" for="in-note">' + (DRAFT ? "하고 싶은 말" : "센터에 미리 전하고 싶은 말") + ' <span class="tag">선택</span></label>' +
+      '<p class="fhelp" id="h-note">적지 않아도 괜찮아요. ' + (DRAFT ? "109에 문자로 보낼 때도 이 말이 들어가요." : "자세한 이야기는 상담 때 나눠요.") + '</p>' +
       '<textarea class="inp" id="in-note" rows="3" maxlength="' + NOTE_MAX + '" autocomplete="off" aria-describedby="h-note c-note">' + esc(F.note) + "</textarea>" +
       '<p class="fcount" id="c-note">' + F.note.length + " / " + NOTE_MAX + "자</p></div>";
-    f += '<p class="privacy">' + SVG.lock + "<span>적은 내용은 저장되지 않고, 어디로도 보내지 않아요. 마지막에 직접 <b>보내기</b>를 눌러야 센터에 전달돼요." + (FROM_TEST ? " 검진 점수와 결과는 함께 가지 않아요." : "") + "</span></p>" +
+    f += '<p class="privacy">' + SVG.lock + "<span>적은 내용은 저장되지 않고, 어디로도 보내지 않아요. " + (DRAFT ? "이 화면을 나가면 지워져요." + (FROM_TEST ? " 검진 점수와 결과는 글에 들어가지 않아요." : "")
+      : "마지막에 직접 <b>보내기</b>를 눌러야 센터에 전달돼요." + (FROM_TEST ? " 검진 점수와 결과는 함께 가지 않아요." : "")) + "</span></p>" +
       '<p class="vh" id="formAlert" role="alert"></p>' +
-      '<button type="submit" class="btn act wide big">신청 메시지 만들기</button>';
+      '<button type="submit" class="btn act wide big">' + (DRAFT ? "문자 만들기" : "신청 메시지 만들기") + "</button>";
 
     return testNote() + steps(1) +
       (URGENT ? '<section class="r-help crisis">' + C.helpHtml({
-        title: "지금 많이 힘들다면 신청보다 전화가 먼저예요",
-        lead: "신청은 센터가 근무 시간에 확인해요. 지금 바로 이야기가 필요하면 아래 번호로 연락해 주세요.",
+        title: DRAFT ? "지금 많이 힘들다면 전화가 먼저예요" : "지금 많이 힘들다면 신청보다 전화가 먼저예요",
+        lead: DRAFT ? "글은 나중에 만들어도 돼요. 아래 번호로 바로 이야기할 수 있어요." : "신청은 센터가 근무 시간에 확인해요. 지금 바로 이야기가 필요하면 아래 번호로 연락해 주세요.",
         order: ["suicide-109", "crisis-1577", "center"]
       }) + "</section>" : "") +
-      '<section class="panel"><h1 class="ptitle" tabindex="-1">상담 신청하기</h1>' +
-      '<p class="plead">' + esc(A.CENTER || "센터") + " 상담 선생님이 먼저 연락드려요. 몇 칸만 적으면 신청 메시지가 만들어지고, 보내기만 누르면 신청이 끝나요.</p>" +
+      '<section class="panel"><h1 class="ptitle" tabindex="-1">' + (DRAFT ? "상담 신청 문자 만들기" : "상담 신청하기") + "</h1>" +
+      (DRAFT ? '<p class="plead">몇 칸만 적으면, 적은 내용으로 신청 문자를 만들어 드려요.</p>' +
+        '<p class="nonum"><b>지금은 센터로 바로 보낼 수 없어요.</b> 만든 글은 센터에 전화해서 읽거나, 109에 문자로 보낼 때 쓸 수 있어요.</p>'
+      : '<p class="plead">' + esc(A.CENTER || "센터") + " 상담 선생님이 먼저 연락드려요. 몇 칸만 적으면 신청 메시지가 만들어지고, 보내기만 누르면 신청이 끝나요.</p>") +
       (URGENT ? "" : urgent()) +
       '<form id="f" class="form" novalidate>' + f + "</form></section>";
   }
@@ -234,7 +252,7 @@
     var m = M[k];
     var inner = '<span class="mic mic-' + k + '" aria-hidden="true">' + m.icon + "</span>" +
       '<span class="mtx"><span class="mname">' + m.name + "</span>" + '<span class="mdesc">' + m.desc + "</span>" +
-      (m.ready ? (k === "sms" ? '<span class="mtag">가장 간단해요</span>' : "") : '<span class="mtag test">시험 모드 · ' + esc(m.test) + "</span>") +
+      (m.ready ? (k === "sms" && METHODS.length > 1 ? '<span class="mtag">가장 간단해요</span>' : "") : '<span class="mtag test">시험 모드 · ' + esc(m.test) + "</span>") +
       '</span><span class="chev" aria-hidden="true"></span>';
     if (k === "sms") return '<a class="mcard" data-m="sms" href="' + esc(smsHref()) + '">' + inner + "</a>";
     return '<button type="button" class="mcard" data-m="' + k + '">' + inner + "</button>";
@@ -245,10 +263,40 @@
       '<p class="plead">적어 주신 내용으로 신청 메시지를 만들었어요.</p>' +
       '<div class="msgbox" id="msg">' + esc(buildMessage()) + "</div>" +
       '<button type="button" class="btn wide" id="edit">' + SVG.pen + "내용 고치기</button></section>" +
-      '<section class="panel"><h2 class="ptitle2">어떻게 보낼까요?</h2>' +
+      '<section class="panel"><h2 class="ptitle2">' + (METHODS.length > 1 ? "어떻게 보낼까요?" : "이제 보내기만 하면 돼요") + '</h2>' +
       '<p class="plead">고른 앱이 열리면, 마지막에 <b>보내기</b>를 꼭 눌러 주세요.</p>' +
       (isPhone ? "" : '<p class="warnbox">컴퓨터에서는 문자 앱이나 인스타그램이 열리지 않을 수 있어요. <b>휴대폰으로 이 화면을 열면</b> 가장 편해요.</p>') +
       '<div class="mlist">' + METHODS.map(methodCard).join("") + "</div></section>";
+  }
+
+  /* ---------- ② 만든 문자 (받는 곳이 비어 있을 때) ---------- */
+  function useCard(use, href, icon, name, who, body) {
+    return '<a class="mcard" data-use="' + use + '" href="' + esc(href) + '"><span class="mic mic-help" aria-hidden="true">' + C.icon(icon) + "</span>" +
+      '<span class="mtx"><span class="mname">' + name + '</span><span class="mdesc">' + who + '</span></span><span class="chev" aria-hidden="true"></span><span class="mbody">' + body + "</span></a>";
+  }
+  function viewMade() {
+    var help = ["아래 버튼으로 109에 보낼 글을 복사한 뒤, 문자 앱에서 받는 사람에 <span class=\"to\">109</span>를 적고 붙여넣어 주세요."];
+    if (inApp) help.push(inAppTip());
+    return testNote() + steps(2) +
+      '<section class="panel"><h2 class="ptitle" tabindex="-1">이렇게 만들었어요</h2>' +
+      '<p class="plead">적어 주신 내용으로 만든 신청 문자예요. <b>아직 어디로도 보내지 않았어요.</b></p>' +
+      '<div class="msgbox" id="msg">' + esc(buildMessage()) + "</div>" +
+      '<div class="twobtns"><button type="button" class="btn wide" id="edit">' + SVG.pen + '내용 고치기</button><button type="button" class="btn wide" data-act="copy">' + SVG.copy + "글 복사하기</button></div>" +
+      '<p class="cnote" id="recopyNote" aria-live="polite"></p></section>' +
+      '<section class="panel"><h2 class="ptitle2">이 글로 연락하기</h2>' +
+      '<p class="plead">지금은 센터로 바로 보낼 수 없어서, 아래 두 가지 방법으로 쓸 수 있어요.</p>' +
+      (isPhone ? "" : '<p class="warnbox">컴퓨터에서는 전화나 문자 앱이 열리지 않을 수 있어요. <b>휴대폰으로 이 화면을 열면</b> 가장 편해요.</p>') +
+      '<div class="mlist">' +
+      (CENTER_TEL ? useCard("center", "tel:" + CENTER_TEL.replace(/\D/g, ""), "phone", "센터에 전화해서 읽기",
+        "<b>" + esc(CENTER_TEL) + "</b>" + (CENTER.note ? " · " + esc(CENTER.note === "주간" ? "주간 운영" : CENTER.note) : ""),
+        '<span class="mdesc">전화가 걸리면 스피커폰으로 바꾸고, 이 화면으로 돌아와 읽으면 돼요.</span>') : "") +
+      useCard("109", smsLink("109", build109()), "msg", "109에 문자로 보내기",
+        "자살예방상담전화 · 24시간", '<span class="mdesc">이름과 연락처는 빼고, 아래 글만 담아요.</span><span class="mquote">' + esc(build109()) + "</span>") +
+      '</div><details class="trouble" id="trouble"><summary>문자 앱이 열리지 않거나 글이 비어 있나요?</summary><div class="tin"><ul>' + help.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>" +
+      '<button type="button" class="btn wide" data-act="copy109">109에 보낼 글 복사하기</button><p class="tnote" id="copy109Note" aria-live="polite"></p></div></details></section>' +
+      '<nav class="nextnav" aria-label="다음에 할 일"><p class="leave">이 화면을 나가면 만든 글은 지워져요.</p>' +
+      '<a class="btn wide" href="../shim/?from=apply-draft" data-go="shim" data-from="apply-draft" data-clear="1">잠깐 쉬어 가기</a>' +
+      '<a class="btn wide" href="../?from=apply-draft" data-go="home" data-from="apply-draft" data-clear="1">처음 화면으로</a></nav>';
   }
 
   /* ---------- ③ 카카오톡 · 인스타그램 붙여넣기 안내 ---------- */
@@ -274,6 +322,7 @@
     return '<div class="mock mock-' + k + '" aria-hidden="true"><div class="mk-bar"><span class="mk-in"><span class="mk-bubble">붙여넣기</span></span>' +
       '<span class="mk-send">' + SVG.send + "</span></div></div>";
   }
+  function inAppTip() { return "지금 " + inApp + " 안의 화면이에요. 화면 위나 아래의 메뉴(⋮ 또는 …)에서 <b>‘다른 브라우저로 열기’</b>를 누른 뒤 다시 해 보세요."; }
   function troubleHtml(k) {
     var m = M[k], items = [];
     if (k === "sms") {
@@ -288,7 +337,7 @@
       }
       items.push("붙여넣기가 안 되면 아래 ‘신청 내용 복사하기’를 한 번 더 누른 뒤, 입력칸을 길게 눌러 보세요.");
     }
-    if (inApp) items.push("지금 " + inApp + " 안의 화면이에요. 화면 위나 아래의 메뉴(⋮ 또는 …)에서 <b>‘다른 브라우저로 열기’</b>를 누른 뒤 다시 해 보세요.");
+    if (inApp) items.push(inAppTip());
     return '<div class="tin"><ul>' + items.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>" +
       '<button type="button" class="btn wide" data-act="recopy">신청 내용 복사하기</button>' +
       '<p class="tnote" id="recopyNote" aria-live="polite"></p>' +
@@ -342,21 +391,21 @@
   /* ---------- 내용이 없을 때 (새로 열었거나 보낸 뒤) ---------- */
   function viewLost() {
     return '<section class="panel"><h2 class="ptitle" tabindex="-1">적은 내용이 비어 있어요</h2>' +
-      '<p class="plead">이 화면은 적은 내용을 저장하지 않아서, 화면을 새로 열면 내용이 지워져요.</p>' +
-      '<p class="plead">이미 메시지를 보내셨다면 신청은 끝났어요. 아직이라면 다시 적어 주세요.</p>' +
+      '<p class="plead">이 화면은 적은 내용을 저장하지 않아서, 화면을 ' + (DRAFT ? "나가거나 " : "") + '새로 열면 내용이 지워져요.</p>' +
+      (DRAFT ? "" : '<p class="plead">이미 메시지를 보내셨다면 신청은 끝났어요. 아직이라면 다시 적어 주세요.</p>') +
       '<div class="cbtns"><button type="button" class="btn act wide big" data-act="restart">다시 적기</button></div></section>';
   }
 
-  /* ---------- 받는 곳이 아직 없을 때 ---------- */
+  /* ---------- 신청을 꺼 두었을 때(APPLY.ON 이 false) ---------- */
   function viewSoon() {
-    return '<section class="panel"><h1 class="ptitle" tabindex="-1">문자 신청은 준비하고 있어요</h1>' +
-      '<p class="plead">지금은 전화로 상담을 받을 수 있어요. 편한 번호를 골라 주세요.</p></section>' +
+    return '<section class="panel"><h1 class="ptitle" tabindex="-1">지금은 문자 신청을 받지 않아요</h1>' +
+      '<p class="plead">전화로 상담을 받을 수 있어요. 편한 번호를 골라 주세요.</p></section>' +
       '<section class="r-help">' + C.helpHtml({ title: false, order: ["center", "crisis-1577", "suicide-109"] }) + "</section>" +
       '<div class="nextnav"><a class="btn wide" data-go="home" data-from="apply-header" href="../?from=apply-header">처음 화면으로</a></div>';
   }
 
   /* ---------- 그리기 · 이동 ---------- */
-  var VIEWS = { write: viewWrite, check: viewCheck, how: viewHow, confirm: viewConfirm, done: viewDone, lost: viewLost, soon: viewSoon };
+  var VIEWS = DRAFT ? { write: viewWrite, check: viewMade, lost: viewLost, soon: viewSoon } : { write: viewWrite, check: viewCheck, how: viewHow, confirm: viewConfirm, done: viewDone, lost: viewLost, soon: viewSoon };
   function render(v) {
     cur.view = v;
     app.innerHTML = '<div class="view view-' + v + '">' + VIEWS[v]() + "</div>";
@@ -442,6 +491,11 @@
       return;
     }
 
+    /* 만든 문자 쓰기(받는 곳이 비어 있을 때): 전화·문자 앱은 링크가 바로 엽니다. 화면은 그대로 두어 보면서 읽을 수 있게 합니다. */
+    if (el.dataset.use) { stat("만든 글 · " + (el.dataset.use === "109" ? "109 문자" : "센터 전화"), "만든 글을 이렇게 쓴 방문 수"); return; }
+    /* 다른 화면으로 나가면 적은 내용을 지웁니다 */
+    if (el.dataset.clear) { F = blank(); return; }
+
     /* 보낼 방법 고르기 */
     if (el.classList.contains("mcard")) {
       var k = el.dataset.m;
@@ -479,6 +533,14 @@
     if (act === "other") { go("check"); return; }
     if (act === "how") { go("how"); return; }
     if (act === "restart") { go("write"); return; }
+    if (act === "copy" || act === "copy109") {
+      copyText(act === "copy" ? buildMessage() : build109()).then(function (ok) {
+        var n = document.getElementById(act === "copy" ? "recopyNote" : "copy109Note");
+        if (n) n.textContent = ok ? "복사했어요. 붙여넣을 곳을 길게 눌러 ‘붙여넣기’를 눌러 주세요." : "복사가 되지 않았어요. 위 글을 길게 눌러 직접 복사해 주세요.";
+      });
+      stat("만든 글 · 복사", "만든 글을 복사한 방문 수");
+      return;
+    }
     if (act === "recopy") {
       var kk = cur.method || "sms";
       copyNow(kk).then(function (ok) {
@@ -507,7 +569,7 @@
       } catch (e) {}
     }
     /* 적은 내용은 여기서 지웁니다 */
-    F = { name: "", phone: "", age: "", times: [], show: "", note: "" };
+    F = blank();
     cur.method = ""; cur.copied = null; cur.openedAt = 0;
     go("done", true);
   }
@@ -518,6 +580,7 @@
     if (cur.openedAt && cur.hiddenAt >= cur.openedAt && (cur.view === "how" || cur.view === "check")) go("confirm");
   });
   window.addEventListener("pageshow", function (e) {
+    if (e.persisted && DRAFT) { route(); return; } /* 나갔다가 뒤로 왔을 때, 지운 내용이 화면에 남아 있지 않게 */
     if (e.persisted && cur.openedAt && (cur.view === "how" || cur.view === "check")) go("confirm");
   });
 
@@ -551,7 +614,8 @@
 
   /* ---------- 시작 ---------- */
   C.mountTop();
-  var foot = document.getElementById("foot");
+  var foot = document.getElementById("foot"), footSend = document.getElementById("footSend");
+  if (footSend) footSend.hidden = C.applyMode !== "send";
   if (foot && C.statsOn) foot.insertAdjacentHTML("beforeend", "<p>이용 통계(몇 번 눌렸는지)만 수집되고, 적은 내용은 통계에 들어가지 않습니다.</p>");
   var bn = document.getElementById("bnameLink");
   if (bn) bn.addEventListener("click", function (e) { if (cur.view === "write") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); } });

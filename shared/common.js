@@ -39,23 +39,29 @@
     if (insta && !/^[A-Za-z0-9._]{1,30}$/.test(i)) i = bad("인스타그램 계정", insta, "예: hs_maum");
     return { sms: n, kakao: k, instagram: i };
   })();
-  /* ---- 상담 신청 버튼을 보일지 ----
-     받는 곳이 한 곳이라도 있으면 모든 이용자에게 보이고, 비어 있으면 실제 사이트에서는 숨깁니다.
-     비어 있어도 보이는 때(시험 모드): 내 컴퓨터에서 연 시안(더블클릭), 또는 주소에 ?apply=preview 를 붙여 연 창. 끄려면 ?apply=off */
+  /* ---- 상담 신청: 지금 어디까지 되는지(applyMode) ----
+     send   받는 곳이 있음. 센터로 보낼 수 있습니다
+     draft  받는 곳이 비어 있음. 적은 정보로 글을 만들어 주는 데까지만 합니다. 센터로 보낸 줄 잘못 알지 않게 버튼과 안내 글이 다릅니다
+     ""     숨김 (config.js 의 APPLY.ON 이 false)
+     주소로 바꿔 보기(받는 곳이 비어 있을 때만, 그 창에서만): ?apply=preview 받는 곳을 넣은 뒤의 모습 · ?apply=off 숨긴 모습 · ?apply=on 되돌리기 */
   C.applyReady = !!(C.applyTo.sms || C.applyTo.kakao || C.applyTo.instagram);
   C.local = location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  C.applyPreview = (function () {
-    var v = q("apply"), keep = v;
+  var applyView = (function () {
+    var v = q("apply"), known = v === "preview" || v === "off";
     try {
-      if (v === "preview" || v === "off") sessionStorage.setItem("applyPreview", v);
-      keep = sessionStorage.getItem("applyPreview") || "";
-    } catch (e) {}
-    return keep === "preview" || (C.local && keep !== "off");
+      if (known) sessionStorage.setItem("applyPreview", v); else if (v === "on") sessionStorage.removeItem("applyPreview");
+      return sessionStorage.getItem("applyPreview") || "";
+    } catch (e) { return known ? v : ""; }
   })();
-  C.applyOn = C.applyReady || C.applyPreview;
+  C.applyPreview = !C.applyReady && applyView === "preview";
+  C.applyMode = AP.ON === false ? "" : C.applyReady || C.applyPreview ? "send" : applyView === "off" ? "" : "draft";
+  C.applyOn = !!C.applyMode;
+  /* 지금 상태에 맞는 글: BUTTON · SHORT · NOTE · NOTE_URGENT */
+  var DRAFT = AP.DRAFT || { BUTTON: "상담 신청 문자 만들기", SHORT: "문자 만들기" };
+  C.applyText = function (k) { return (C.applyMode === "draft" ? DRAFT : AP)[k] || ""; };
   /* now: 위급 신호가 나온 화면에서 갈 때 true. 신청 화면 맨 위에 전화 안내가 먼저 나옵니다.
      # 뒤의 글자는 서버나 통계로 전송되지 않아, 어떤 결과였는지 밖으로 나가지 않습니다. */
-  C.applyHref = function (from, now) { return (C.page === "home" ? "" : "../") + "apply/?from=" + from + (C.applyPreview && !C.applyReady ? "&apply=preview" : "") + (now ? "#now" : ""); };
+  C.applyHref = function (from, now) { return (C.page === "home" ? "" : "../") + "apply/?from=" + from + (C.applyPreview ? "&apply=preview" : "") + (now ? "#now" : ""); };
 
   /* ---- 압축을 푼 폴더에서 더블클릭으로 연 시안 ----
      인터넷에서는 apply/ 로 끝나는 주소에 서버가 index.html 을 보여 주지만, 내 컴퓨터의 파일 주소(file:)에서는 파일 목록이 나옵니다.
@@ -116,7 +122,7 @@
   setFs(getFs()); /* 화면이 그려지기 전에 저장된 크기를 먼저 적용 */
 
   /* ---- 연락처 상자: 119 한 줄 → 109(전화·문자, 마들랜) → 1577-0199 → 센터 ----
-     opt.order  ["suicide-109", "center", ...] 처럼 보여 줄 순서 (없으면 config 순서). 접은 명단에서는 "apply"(문자 신청 줄)의 자리도 정할 수 있고, 없으면 센터 다음 줄입니다
+     opt.order  ["suicide-109", "center", ...] 처럼 보여 줄 순서 (없으면 config 순서). "apply"를 적으면, 센터로 문자를 보낼 수 있을 때만 그 자리에 센터가 옵니다
      opt.title  상자 제목 (없으면 기본 문구, false면 제목 없음)
      opt.lead   제목 아래 한 줄
      opt.notes  { "center": "센터 아래에 붙일 한 줄" } 처럼 번호마다 덧붙일 안내
@@ -126,17 +132,19 @@
      opt.open   접은 명단을 처음부터 펼쳐 둘지 (구름이 '더 무거워졌어요')
      opt.say    접은 명단을 펼쳤을 때 맨 위에 나오는 한 줄 (구름이의 '첫마디' 안내)
      opt.text   true 면 문자 버튼을 전화 버튼보다 먼저 (통화가 부담스럽다고 답한 사람)
-     opt.apply  센터 줄의 '문자로 상담 신청하기' 버튼. false 면 넣지 않음, { from: "출발 화면 이름", now: 위급이면 true, note: "안내 한 줄" } 로 바꿀 수 있음 */
+     opt.apply  센터의 문자 신청(또는 문자 만들기) 버튼. false 면 넣지 않음, { from: "출발 화면 이름", now: 위급이면 true } 로 바꿀 수 있음 */
   var ALL = CFG.CONTACTS.concat(CFG.MORE_CONTACTS || []);
   C.helpHtml = function (opt) {
     opt = opt || {};
     var list = CFG.CONTACTS, fold = !!opt.fold;
     var ap = opt.apply === false || !C.applyOn || C.page === "apply" ? null : (opt.apply || {});
-    var applyAt = !!(fold && ap && opt.order && opt.order.indexOf("apply") >= 0);
-    if (opt.order) list = opt.order.map(function (k) { return k === "apply" && applyAt ? { key: k } : ALL.filter(function (c) { return c.key === k; })[0]; }).filter(Boolean);
+    if (opt.order) list = opt.order.map(function (k) { return k === "apply" && ap && C.applyMode === "send" ? "center" : k; })
+      .filter(function (k, i, all) { return all.indexOf(k) === i; })
+      .map(function (k) { return ALL.filter(function (c) { return c.key === k; })[0]; }).filter(Boolean);
+    var askNote = ap ? C.applyText(ap.now ? "NOTE_URGENT" : "NOTE") : "";
     var E = CFG.EMERGENCY, M = CFG.MADLAN;
     var title = opt.title === false ? "" : '<h2 class="htitle">' + C.esc(opt.title || "지금 많이 힘들다면 혼자 견디지 않아도 돼요") + "</h2>";
-    if (fold) return '<div class="hcard' + (opt.compact ? " compact" : "") + '">' + title + (opt.lead ? '<p class="hlead">' + C.esc(opt.lead) + "</p>" : "") + foldedList(list, opt, ap, applyAt) + "</div>";
+    if (fold) return '<div class="hcard' + (opt.compact ? " compact" : "") + '">' + title + (opt.lead ? '<p class="hlead">' + C.esc(opt.lead) + "</p>" : "") + foldedList(list, opt, ap, askNote) + "</div>";
     var rows = list.map(function (c) {
       var textFirst = opt.text && c.sms;
       var callB = '<a class="call' + (textFirst ? " sub" : "") + '" href="tel:' + c.num.replace(/\D/g, "") + '">' + ICONS.phone + "<span>" + C.esc(c.call || c.num + " 전화하기") + "</span></a>";
@@ -145,7 +153,7 @@
       var apply = ap && c.key === "center";
       if (apply) btns += C.applyBtn(ap.from, ap.now);
       var more = c.sms && M ? '<p class="hmore">' + C.esc(M.text) + (M.url ? ' <a class="madlan" href="' + M.url + '" target="_blank" rel="noopener">' + C.esc(M.link) + "</a>" : "") + "</p>" : "";
-      if (apply && (ap.note || AP.NOTE)) more += '<p class="hmore happly">' + C.esc(ap.note || AP.NOTE) + "</p>";
+      if (apply && askNote) more += '<p class="hmore happly">' + C.esc(askNote) + "</p>";
       if (opt.notes && opt.notes[c.key]) more += '<p class="hmore">' + C.esc(opt.notes[c.key]) + "</p>";
       var badge = c.note === "주간" ? "주간 운영" : c.note, when = '<p class="hwhen">' + C.esc(c.when) + "</p>";
       btns = '<div class="hbtns">' + btns + "</div>";
@@ -158,40 +166,35 @@
       '<ul class="hlist">' + rows + "</ul></div>";
   };
   /* 접은 명단: 펼치기 전에는 제목 한 줄, 펼치면 119부터 모든 번호가 전화 버튼과 함께 나옵니다 */
-  function foldedList(list, opt, ap, applyAt) {
+  function foldedList(list, opt, ap, askNote) {
     var E = CFG.EMERGENCY, M = CFG.MADLAN;
     function btn(cls, href, icon, text, label) { return '<a class="call' + cls + '" href="' + href + '" aria-label="' + C.esc(label) + '">' + ICONS[icon] + "<span>" + text + "</span></a>"; }
     function row(key, name, sub, btns, more) { return '<li class="hrow" data-key="' + key + '"><div class="hinfo"><p class="hname">' + C.esc(name) + '</p><p class="hsub">' + sub + '</p></div><div class="hrb">' + btns + "</div>" + (more || "") + "</li>"; }
     var html = opt.e119 === false ? "" : row("emergency-119", E.short || "생명이 위급하면", '<span class="hnum">119</span>', btn("", "tel:119", "phone", "전화", "119에 전화하기"));
     html += list.map(function (c) {
-      if (c.key === "apply") return applyLine(ap);
-      var d = c.num.replace(/\D/g, ""), first = opt.text && c.sms, badge = c.note === "주간" ? "주간 운영" : c.note;
-      var call = btn(first ? " sub" : "", "tel:" + d, "phone", "전화", c.label + " " + c.num + "에 전화하기"), sms = c.sms ? btn(first ? "" : " sub", "sms:" + c.sms, "msg", "문자", c.sms + "로 문자 보내기") : "";
+      var ask = ap && c.key === "center", d = c.num.replace(/\D/g, ""), first = opt.text && (c.sms || ask), badge = c.note === "주간" ? "주간 운영" : c.note;
+      var call = btn(first ? " sub" : "", "tel:" + d, "phone", "전화", c.label + " " + c.num + "에 전화하기"), sms = c.sms ? btn(first ? "" : " sub", "sms:" + c.sms, "msg", "문자", c.sms + "로 문자 보내기") : ask ? C.applyBtn(ap.from, ap.now, !first, C.applyText("SHORT"), c.label) : "";
       var more = '<p class="hmore">' + C.esc(c.when) + "</p>";
       if (c.sms && M) more += '<p class="hmore">' + C.esc(M.text) + (M.url ? ' <a class="madlan" href="' + M.url + '" target="_blank" rel="noopener">' + C.esc(M.link) + "</a>" : "") + "</p>";
+      if (ask && askNote) more += '<p class="hmore happly">' + C.esc(askNote) + "</p>";
       if (opt.notes && opt.notes[c.key]) more += '<p class="hmore">' + C.esc(opt.notes[c.key]) + "</p>";
-      return row(c.key, c.label, '<span class="hnum">' + c.num + "</span>" + (badge ? " · " + C.esc(badge) : ""), first ? sms + call : call + sms, more) + (ap && !applyAt && c.key === "center" ? applyLine(ap) : "");
+      return row(c.key, c.label, '<span class="hnum">' + c.num + "</span>" + (badge ? " · " + C.esc(badge) : ""), first ? sms + call : call + sms, more);
     }).join("");
     return '<details class="hfold"' + (opt.open ? " open" : "") + "><summary>" + foldLine("상담 연락처 명단", "전화나 문자로 이야기할 곳") + '</summary><div class="hbody">' +
       (opt.say ? '<p class="hsay">' + C.esc(opt.say) + "</p>" : "") + '<ul class="hrows">' + html + "</ul></div></details>";
   }
-  /* 누르는 한 줄: 이름 / 설명 / 오른쪽에 '보기' 또는 화살표 */
+  /* 누르는 한 줄: 이름 / 설명 / 오른쪽에 '보기' */
   function foldLine(name, sub) { return '<span class="hsum"><span class="hname">' + C.esc(name) + '</span><span class="hsub">' + C.esc(sub) + '</span><span class="hact" aria-hidden="true"></span></span>'; }
-  /* 명단 안의 '문자로 상담 신청하기' 줄: 신청 화면으로 갑니다 */
-  function applyLine(ap) {
-    var from = ap.from || "box-" + (C.page || "home");
-    return '<li class="hgo"><a data-go="apply" data-from="' + from + '" href="' + C.esc(C.applyHref(from, ap.now)) + '">' + foldLine(AP.BUTTON || "문자로 상담 신청하기", AP.ROW || "센터에서 먼저 연락드려요") + "</a></li>";
-  }
   C.crisisHtml = function () { return C.helpHtml(); };
-  /* 작은 연락처 줄: 제목 + 센터 · 109 · (켜져 있으면) 문자 신청. 구름이 끝인사처럼 가볍게 알려 줄 때 씁니다 */
+  /* 작은 연락처 줄: 제목 + 센터 · 109 · 문자 신청(또는 문자 만들기). 구름이 끝인사처럼 가볍게 알려 줄 때 씁니다 */
   C.miniHelpHtml = function (title) {
     function one(key, text) { var c = CFG.CONTACTS.filter(function (x) { return x.key === key; })[0]; return c ? '<a class="call sub" href="tel:' + c.num.replace(/\D/g, "") + '" aria-label="' + C.esc(c.label + " " + c.num) + ' 전화하기">' + ICONS.phone + "<span>" + C.esc(text) + "</span></a>" : ""; }
     return '<p class="mtitle">' + C.esc(title) + '</p><div class="mbtns">' + one("suicide-109", "109 · 24시간") + one("center", "센터 · 주간") + (C.applyOn && C.page !== "apply" ? C.applyBtn() : "") + "</div>";
   };
-  /* '문자로 상담 신청하기' 버튼. from: 출발 화면 이름(없으면 지금 화면의 연락처 상자) */
-  C.applyBtn = function (from, now) {
-    from = from || "box-" + (C.page || "home");
-    return '<a class="call sub" data-go="apply" data-from="' + from + '" href="' + C.esc(C.applyHref(from, now)) + '">' + ICONS.msg + "<span>" + C.esc(AP.BUTTON || "문자로 상담 신청하기") + "</span></a>";
+  /* 신청 화면으로 가는 버튼. from: 출발 화면 이름(없으면 지금 화면의 연락처 상자), sub: false 면 채운 버튼, text: 버튼 글자(없으면 BUTTON), who: 화면을 읽어 주는 기기에 함께 들려줄 기관 이름 */
+  C.applyBtn = function (from, now, sub, text, who) {
+    from = from || "box-" + (C.page || "home"); text = text || C.applyText("BUTTON");
+    return '<a class="call' + (sub === false ? "" : " sub") + '" data-go="apply" data-from="' + from + '" href="' + C.esc(C.applyHref(from, now)) + '"' + (who ? ' aria-label="' + C.esc(text + " · " + who) + '"' : "") + ">" + ICONS.msg + "<span>" + C.esc(text) + "</span></a>";
   };
 
   var nameByDigits = {};
@@ -291,7 +294,7 @@
     var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="sms:"], a.madlan'); if (!a) return;
     if (a.classList.contains("madlan")) { C.trackOnce("마들랜 안내 열기", "마들랜 안내를 누른 방문 수"); return; }
     var href = a.getAttribute("href") || "", isSms = href.indexOf("sms:") === 0;
-    var d = href.replace(/\D/g, ""), c = nameByDigits[d]; if (!c) return; /* 상담 번호만 셉니다 */
+    var d = href.split(/[?&;]/)[0].replace(/\D/g, ""), c = nameByDigits[d]; if (!c) return; /* 상담 번호만 셉니다. 문자에 담긴 내용(? 뒤)은 읽지 않습니다 */
     C.trackOnce((isSms ? "문자 버튼 · " : "전화 버튼 · ") + c.label + (coarse ? " · 휴대폰" : " · 컴퓨터"), isSms ? "문자 보내기를 누른 방문 수" : "번호를 누른 방문 수");
     if (coarse) pending = { c: c, t: Date.now(), sms: isSms };
   });

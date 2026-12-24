@@ -260,7 +260,7 @@ function sceneHtml(m) {
     rain += "</g>";
   }
   var w = WEATHER[m];
-  return '<div class="weather m' + m + '"><svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+  return '<div class="weather m' + m + '"><svg viewBox="0 0 400 140" aria-hidden="true">' +
     sky + '<path d="M0 100 L60 74 L110 96 L170 62 L240 98 L300 70 L360 94 L400 80 L400 140 L0 140Z" fill="var(--ridge)"/>' +
     '<path d="M0 140 L0 112 C80 96 170 106 240 102 C310 98 360 106 400 100 L400 140Z" fill="var(--hill2)"/>' +
     cow + rain + "</svg>" +
@@ -268,7 +268,7 @@ function sceneHtml(m) {
 }
 
 /* 첫 화면 맨 아래에 놓이는 횡성 목장 풍경 */
-var HERO_SCENE = '<svg viewBox="0 0 440 150" preserveAspectRatio="xMidYMax slice">' +
+var HERO_SCENE = '<svg viewBox="0 0 440 150">' +
   '<path d="M0 60 L60 30 L120 54 L200 14 L280 50 L350 24 L440 52 L440 150 L0 150Z" fill="var(--ridge)"/>' +
   '<path d="M0 84 C100 52 200 76 300 62 C360 54 410 64 440 60 L440 150 L0 150Z" fill="var(--hill1)"/>' +
   '<path d="M0 110 C120 84 240 108 440 86 L440 150 L0 150Z" fill="var(--hill2)"/>' +
@@ -375,11 +375,10 @@ function restHtml() {
     "</div></section>";
 }
 
-/* 상당한 수준일 때: 연락처 아래에 '전화가 아직 망설여진다면'. 상담 신청이 켜져 있으면 문자 신청과 구름이, 꺼져 있으면 구름이만 */
+/* 상당한 수준일 때: 연락처 아래에 '전화가 아직 망설여진다면' 구름이와 이야기하기.
+   문자 신청(또는 문자 만들기) 버튼은 바로 위 센터 칸에 있습니다. 이 칸의 문장은 센터 검수 전까지 고치지 않기로 한 것이라 v12 그대로입니다. */
 function chatHtml() {
-  var ap = Common.applyOn;
-  return '<section class="rest rest-chat"><h3>전화가 아직 망설여진다면</h3><p>' + (ap ? "문자로 남겨도 되고, 구름이와 먼저 이야기해도 돼요. 지금 고르지 않으셔도 괜찮아요." : "먼저 구름이와 짧게 이야기해 보세요. 마음을 잠시 가라앉히고, 도움받을 곳도 함께 찾아 드려요.") + '</p><div class="rest-opts">' +
-    (ap ? '<a class="rest-opt rest-apply" data-go="apply" data-from="maeum-result-apply" href="' + Common.esc(Common.applyHref("maeum-result-apply")) + '"><span class="rest-ic r-msg">' + Common.icon("msg") + '</span><span class="rest-tx"><b>' + Common.esc(window.SITE_CONFIG.APPLY.BUTTON) + '</b><small>센터에서 먼저 연락드려요. 검진 점수는 함께 가지 않아요.</small></span><span class="chev" aria-hidden="true"></span></a>' : "") +
+  return '<section class="rest rest-chat"><h3>전화가 아직 망설여진다면</h3><p>먼저 구름이와 짧게 이야기해 보세요. 마음을 잠시 가라앉히고, 도움받을 곳도 함께 찾아 드려요.</p><div class="rest-opts">' +
     '<a class="rest-opt" data-go="chat" data-from="maeum-result-high" href="../chat/?from=maeum-result-high"><span class="rest-ic r-gu">' + GU_SVG + '</span><span class="rest-tx"><b>구름이와 이야기하기</b><small>천천히, 내 속도대로 이야기해요</small></span><span class="chev" aria-hidden="true"></span></a>' +
     "</div></section>";
 }
@@ -424,14 +423,13 @@ function renderResult() {
     lead: t.alwaysCrisis ? "" : "죽고 싶거나 스스로를 해치고 싶은 생각이 든다면, 점수와 관계없이 지금 바로 누군가에게 알려 주세요.",
     order: ["suicide-109", "crisis-1577", "center"],
     /* 위급 신호: 109가 먼저이고, 문자 신청은 맨 아래 센터 줄에 '근무 시간에 확인해요' 안내와 함께 둡니다 */
-    apply: { from: "maeum-result-apply", now: true, note: window.SITE_CONFIG.APPLY.NOTE_URGENT }
+    apply: { from: "maeum-result-apply", now: true }
   }) + "</section>";
   var expertBox = '<section class="r-help">' + Common.helpHtml({
     title: "전문가와 이야기해 보고 싶다면",
     notes: tier === "high" ? { center: VOUCHER } : null,
     order: ["center", "crisis-1577", "suicide-109"],
-    /* 상당한 수준(high)은 바로 아래 '전화가 아직 망설여진다면'에 신청이 있어 여기서는 뺍니다(같은 버튼이 두 번 보이지 않게) */
-    apply: tier === "high" ? false : { from: "maeum-result-apply" }
+    apply: { from: "maeum-result-apply" }
   }) + "</section>";
   var calmBox = '<section class="r-help">' + Common.helpHtml(t.alwaysCrisis ? {
     title: t.crisisTitle, lead: "죽고 싶거나 스스로를 해치고 싶은 생각이 든다면, 점수와 관계없이 지금 바로 누군가에게 알려 주세요.",

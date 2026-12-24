@@ -3,7 +3,7 @@
    고른 답은 어디에도 저장하지 않습니다. 통계는 시작, 쉼 시작·완료, 소리 켬, 사람과 이야기하기·끝인사까지 온 횟수, 도움받기 버튼만 셉니다. */
 (function () {
   var C = window.Common, CFG = window.SITE_CONFIG, D = window.CHAT, S = C.sound;
-  var BUILD = "20261224d"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
+  var BUILD = "20261224e"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var stage = document.getElementById("stage"), bar = document.getElementById("bar"), backB = document.getElementById("back");
   var hist = [], tok = 0, timers = [], raf = 0, practice = null;
@@ -36,7 +36,7 @@
     var first = cur && cur.first;
     var box = el("div", "hbox"), order = node.order ? node.order.filter(function (k) { return k !== "emergency-119"; }) : null;
     if (first && order) order = first.concat(order.filter(function (k) { return first.indexOf(k) < 0; }));
-    box.innerHTML = C.helpHtml({ title: false, order: order, e119: node.e119 !== false, fold: node.fold, open: node.open, text: !!(cur && cur.text), say: node.say });
+    box.innerHTML = C.helpHtml({ title: false, order: order, e119: node.e119 !== false, fold: node.fold, open: node.open, text: !!(cur && cur.text), say: node.say, apply: node.apply });
     return box;
   }
 
@@ -151,7 +151,7 @@
       chs.classList.add("lock"); b.classList.add("picked");
       chs.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
       if (c.act) c.act(); /* 소리는 누른 바로 이 순간에 켜야 브라우저가 허락합니다 */
-      later(function () { if (c.act) render(false, true); else go(c.go, (c.pre || []).concat((C.applyOn && c.preApply) || []), c); }, reduce ? 0 : 260);
+      later(function () { if (c.act) render(false, true); else go(c.go, (c.pre || []).concat((C.applyMode === "send" && c.preApply) || (C.applyMode === "draft" && c.preDraft) || []), c); }, reduce ? 0 : 260);
     }
 
     if (instant || reduce || isHelp) { finish(); }

@@ -1,6 +1,6 @@
 (function () {
   var C = window.Common, S = window.SHIM, I = window.Illus, SND = C.sound;
-  var BUILD = "20261224d"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
+  var BUILD = "20261224e"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
   S.CARDS = S.CARDS || []; S.CARD_CATS = S.CARD_CATS || { all: "전체" }; S.MYTHS = S.MYTHS || [];
   S.MESSAGES = S.MESSAGES && S.MESSAGES.length ? S.MESSAGES : [{ t: "잠깐 쉬어 가요", em: "쉬어" }];
   var app = document.getElementById("app"), esc = C.esc;
