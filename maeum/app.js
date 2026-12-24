@@ -196,7 +196,7 @@ var track = Common.track, onceThisVisit = Common.once;
 /* 상담 연락처는 shared/config.js 한 곳에서만 관리하고, 모양은 공통 연락처 상자(Common.helpHtml)를 씁니다. */
 function fillContacts() {
   var box = document.getElementById("help");
-  if (box) box.innerHTML = Common.helpHtml();
+  if (box) box.innerHTML = Common.helpHtml({ fold: true });
 }
 
 var app = document.getElementById("app");

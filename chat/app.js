@@ -3,7 +3,7 @@
    고른 답은 어디에도 저장하지 않습니다. 통계는 시작, 쉼 시작·완료, 소리 켬, 사람과 이야기하기·끝인사까지 온 횟수, 도움받기 버튼만 셉니다. */
 (function () {
   var C = window.Common, CFG = window.SITE_CONFIG, D = window.CHAT, S = C.sound;
-  var BUILD = "20261224b"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
+  var BUILD = "20261224d"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var stage = document.getElementById("stage"), bar = document.getElementById("bar"), backB = document.getElementById("back");
   var hist = [], tok = 0, timers = [], raf = 0, practice = null;
@@ -29,20 +29,24 @@
     return w;
   }
 
-  /* 연락처 (애니메이션 없이 바로): 모든 화면과 같은 공통 연락처 상자 */
-  function contacts(order, node) {
-    var box = el("div", "hbox");
-    box.innerHTML = C.helpHtml({ title: false, order: order ? order.filter(function (k) { return k !== "emergency-119"; }) : null, e119: !(node && node.e119 === false) });
+  /* 연락처 (애니메이션 없이 바로): 모든 화면과 같은 공통 연락처 상자.
+     node.fold 면 명단 한 줄로 접어 두고, 앞에서 고른 답에 맞는 곳(cur.first)이 있으면 펼쳤을 때 그곳이 먼저 나옵니다 */
+  function contacts(node, cur) {
+    node = node || {};
+    var first = cur && cur.first;
+    var box = el("div", "hbox"), order = node.order ? node.order.filter(function (k) { return k !== "emergency-119"; }) : null;
+    if (first && order) order = first.concat(order.filter(function (k) { return first.indexOf(k) < 0; }));
+    box.innerHTML = C.helpHtml({ title: false, order: order, e119: node.e119 !== false, fold: node.fold, open: node.open, text: !!(cur && cur.text), say: node.say });
     return box;
   }
 
   /* ---------- 장면 이동 ----------
-     hist 한 칸: { id 장면, pre 이어 주는 말, offer 이때부터 권할 쉼, ret 쉼이 끝나면 돌아갈 장면, ready 쉼을 시작했는지 } */
+     hist 한 칸: { id 장면, pre 이어 주는 말, offer 이때부터 권할 쉼, ret 쉼이 끝나면 돌아갈 장면, first 명단에서 먼저 나올 연락처, text 문자 버튼을 먼저, ready 쉼을 시작했는지 } */
   function go(id, pre, c) {
     if (!D.nodes[id]) id = D.start;
     if (id === D.start) hist = []; /* 처음부터 다시: 지나온 장면을 비우고 새로 시작합니다 */
     c = c || {};
-    hist.push({ id: id, pre: pre || [], offer: c.offer, ret: c.ret, ready: !!c.now });
+    hist.push({ id: id, pre: pre || [], offer: c.offer, ret: c.ret, first: c.first, text: c.text, ready: !!c.now });
     render(false);
   }
   /* 앞에서 고른 마음에 맞춰 권할 쉼(가장 최근 것) */
@@ -67,7 +71,7 @@
     function put() {
       if (my !== tok) return;
       stage.innerHTML = "";
-      var scene = node.type !== "practice" ? buildTalk(node, cur.pre, instant, my) : cur.ready ? buildPractice(node, my, cur) : buildTalk(introOf(node, cur), cur.pre, instant, my);
+      var scene = node.type !== "practice" ? buildTalk(node, cur.pre, instant, my, cur) : cur.ready ? buildPractice(node, my, cur) : buildTalk(introOf(node, cur), cur.pre, instant, my);
       stage.appendChild(scene);
       window.scrollTo(0, 0);
     }
@@ -83,14 +87,14 @@
   }
 
   /* ---------- 대화 장면 ---------- */
-  function buildTalk(node, pre, instant, my) {
+  function buildTalk(node, pre, instant, my, cur) {
     var isHelp = node.type === "help";
     var lines = (pre || []).concat(node.lines || []);
     var scene = el("section", "scene talk" + (isHelp ? " is-help" : ""));
     var gu = mascot(); scene.appendChild(gu);
     var text = el("div", "text"); text.setAttribute("aria-live", "polite"); scene.appendChild(text);
     var helpBox = null;
-    if (isHelp) { helpBox = contacts(node.order, node); scene.appendChild(helpBox); }
+    if (isHelp) { helpBox = contacts(node, cur); scene.appendChild(helpBox); }
     var mini = null;
     if (node.mini) { mini = el("div", "minibox"); mini.innerHTML = C.miniHelpHtml(node.mini); scene.appendChild(mini); }
     var chs = el("div", "choices"); scene.appendChild(chs);
@@ -121,10 +125,13 @@
       if (my !== tok) return;
       /* ifSeen / unlessSeen: 이 대화에서 지나온 장면에 따라 보이는 답 */
       var seen = {}; hist.forEach(function (h) { seen[h.id] = 1; });
-      var any = function (ids) { return (ids || []).some(function (x) { return seen[x]; }); }, of = offered();
+      var any = function (ids) { return (ids || []).some(function (x) { return seen[x]; }); };
+      /* 권할 쉼은 적어 둔 차례대로, 이 대화에서 아직 하지 않은 것 두 가지만 */
+      var of = offered().filter(function (x) { return !seen[x]; }).slice(0, 2);
       var list = (node.choices || []).filter(function (c) { return (!c.ifSeen || any(c.ifSeen)) && (!c.unlessSeen || !any(c.unlessSeen)) && (!c.pick || of.indexOf(c.go) >= 0); });
       if (mini) mini.classList.add("on");
       if (list.length > 5) chs.classList.add("grid");
+      if (node.pair && list.length > 1) chs.classList.add("pair");
       list.forEach(function (c, k) {
         var b;
         if (c.href) {

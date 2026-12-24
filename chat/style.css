@@ -56,6 +56,10 @@ body.sheet-open { overflow: hidden; }
   transition: background .2s, color .2s, opacity .25s, transform .15s; }
 .choices.grid .ch { min-height: 54px; padding: 12px 14px; font-size: 1rem; }
 .choices.grid .ch:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* 연락처 화면: 마지막 두 답을 한 줄에 나란히 두어, 접어 둔 연락처와 답이 한 화면에 함께 보이게 합니다 */
+.choices.pair { grid-template-columns: 1fr 1fr; }
+.choices.pair .ch { grid-column: 1 / -1; }
+.choices.pair .ch:nth-last-child(-n+2) { grid-column: auto; padding-left: 12px; padding-right: 12px; justify-content: center; text-align: center; }
 /* 손가락으로 쓰는 기기에서는 누른 자리의 색이 다음 화면에 남지 않게, 마우스가 있을 때만 */
 @media (hover: hover) { .ch:hover { background: var(--soft); } }
 .ch:active { transform: scale(.98); }
@@ -73,6 +77,7 @@ body.sheet-open { overflow: hidden; }
 /* 연락처: 공통 연락처 상자(../shared/common.css) */
 .hbox { margin-top: 4px; }
 .hbox .hcard { padding: 14px 12px; }
+.hbox .hcard:has(.hfold) { gap: 0; padding: 4px 14px; }
 .is-help .text { margin-bottom: 8px; }
 
 /* 연습 장면 */

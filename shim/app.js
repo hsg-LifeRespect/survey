@@ -1,6 +1,6 @@
 (function () {
   var C = window.Common, S = window.SHIM, I = window.Illus, SND = C.sound;
-  var BUILD = "20261224b"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
+  var BUILD = "20261224d"; /* 화면 버전: 이용자 화면에는 보이지 않고, 문서의 data-build 로만 남깁니다 */
   S.CARDS = S.CARDS || []; S.CARD_CATS = S.CARD_CATS || { all: "전체" }; S.MYTHS = S.MYTHS || [];
   S.MESSAGES = S.MESSAGES && S.MESSAGES.length ? S.MESSAGES : [{ t: "잠깐 쉬어 가요", em: "쉬어" }];
   var app = document.getElementById("app"), esc = C.esc;
@@ -9,7 +9,7 @@
   /* 머리말·꼬리말 */
   document.documentElement.setAttribute("data-build", BUILD);
   C.mountTop();
-  document.getElementById("help").innerHTML = C.helpHtml();
+  document.getElementById("help").innerHTML = C.helpHtml({ fold: true });
   document.getElementById("foot").innerHTML = "<p>" + esc(S.FOOT) + "</p>" +
     (C.statsOn ? "<p>이용 통계만 수집됩니다. 이름, 연락처, 답변은 수집하지 않습니다.</p>" : "") +
     '<p><a class="textlink" data-go="home" data-from="shim-home" href="../?from=shim-home">횡성 마음 쉼터 처음 화면으로</a></p>';

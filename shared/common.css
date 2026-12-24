@@ -136,6 +136,33 @@ a.call:active { transform: scale(.97); }
 .hitem .hmore { font-size: .94rem; color: var(--muted); line-height: 1.55; }
 .hitem .hmore a { color: var(--help-ink); font-weight: 500; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; }
 .hfoot { font-size: .94rem; color: var(--muted); }
+/* 접어 둔 연락처 명단(첫 화면들·구름이): 제목 한 줄만 보이고, 누르면 모든 번호가 아래에 나옵니다 */
+.hfold > summary, .hgo > a { display: block; list-style: none; cursor: pointer; color: inherit; text-decoration: none; border-radius: 12px; margin: 0 -8px; padding: 0 8px; }
+.hfold > summary::-webkit-details-marker { display: none; }
+@media (hover: hover) { .hfold > summary:hover, .hgo > a:hover { background: var(--help-soft); } }
+.hsum { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 10px; min-height: 62px; padding: 8px 0; }
+.hsum .hname { display: block; align-self: end; }
+.hsum .hsub { grid-column: 1; align-self: start; color: var(--muted); font-size: .97rem; line-height: 1.45; }
+.hsum .hact { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 8px; color: var(--help-ink); font-size: .94rem; font-weight: 500; line-height: 1; padding-right: 3px; }
+.hsum .hact::before { content: "보기"; }
+.hsum .hact::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.hfold[open] > summary .hact::before { content: "접기"; }
+.hfold[open] > summary .hact::after { transform: translateY(2px) rotate(225deg); }
+.hgo .hsum .hact::before { content: none; }
+.hgo .hsum .hact::after { width: 10px; height: 10px; transform: rotate(-45deg); }
+.hbody { display: grid; gap: 8px; padding: 4px 0 8px; }
+.hrows { list-style: none; margin: 0; padding: 0; }
+.hrows > li { border-top: 1px solid var(--line); }
+.hrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 12px 0; }
+.hrow .hinfo { flex: 1 1 8.2em; min-width: 0; }
+.hsum .hname, .hrow .hname { font-weight: 700; font-size: 1.06rem; line-height: 1.4; }
+.hrow .hsub { color: var(--muted); font-size: .97rem; line-height: 1.45; }
+.hrow .hnum { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hrow .hrb { display: flex; gap: 6px; }
+.hrow .hrb .call { width: auto; min-width: 76px; min-height: 48px; padding: 0 12px; }
+.hrow .hmore { flex: 1 0 100%; font-size: .94rem; color: var(--muted); line-height: 1.55; }
+.hrow .hmore a { color: var(--help-ink); font-weight: 500; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; }
+.hbody .hsay { background: var(--help-soft); border-radius: 12px; padding: 10px 12px; font-size: .97rem; line-height: 1.55; }
 #help { margin-top: 28px; }
 /* 작은 연락처 줄(구름이 끝인사): 제목 + 109 · 센터 · 문자 신청 */
 .minibox { background: var(--card); border: 1.5px solid var(--help-soft); border-radius: 18px; padding: 12px; }

@@ -1,4 +1,4 @@
-/* ===== 상담 신청 화면 (20261224b) =====
+/* ===== 상담 신청 화면 (20261224d) =====
    공통 틀(shared/common.css)의 색과 글자 약속을 그대로 씁니다.
    분홍(--help)은 '사람에게 연락하기'(문자·카카오톡·인스타그램 열기, 전화)에만, 진행 버튼은 초록(--act)입니다.
    글자: 본문 17px, 입력 칸 18px(아이폰 확대 방지), 누르는 곳 높이 48px 이상(큰 버튼 56px). */
@@ -113,6 +113,12 @@ a.btn.help { color: var(--help-fg); }
 
 .warnbox { margin-top: 12px; background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); border-radius: 14px; padding: 12px 14px; font-size: .97rem; line-height: 1.6; }
 .warnbox b { color: inherit; }
+
+/* 시안을 여는 담당자에게만 보이는 안내: 시험 모드 · 받는 곳 확인 */
+.testnote { margin-bottom: 12px; background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); border-radius: 14px; padding: 10px 14px; font-size: .94rem; line-height: 1.6; }
+.testnote b { color: inherit; }
+.testnote ul { margin: 2px 0; padding-left: 1.1em; }
+.testnote.ok { background: var(--act-soft); color: var(--act-ink); border-color: transparent; }
 
 /* ---- 붙여넣기 안내 ---- */
 .copystat { margin-top: 14px; border-radius: 14px; padding: 12px 14px; font-weight: 700; display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }

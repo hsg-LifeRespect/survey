@@ -1,30 +1,36 @@
 /* ===== 구름이와 이야기하기: 대사 파일 =====
    글을 고칠 때는 큰따옴표 " " 안의 글자만 바꿔 주세요. 따옴표, 쉼표, 괄호, 대괄호는 지우지 마세요.
 
-   대사를 쓸 때 지키는 약속 (20261224b)
+   대사를 쓸 때 지키는 약속 (20261224d)
      1) 한 화면에 묻는 것은 하나. 연습도 한 번에 하나만 하고, 더 하고 싶은 사람만 더 합니다.
      2) "~해 보세요"로 시키지 않고, 고를 수 있게 묻거나 "~해도 돼요 / ~할 수 있어요"로 말합니다.
      3) 물건·날씨·자리 같은 비유 대신 잠, 밥, 일, 소리처럼 눈앞에 그려지는 말을 씁니다.
      4) 마음을 짐작해 단정하지 않습니다("많이 힘드셨겠어요" 대신 "~할 때가 있어요"). 나아질 거라고 약속하지도 않습니다.
      5) 어느 화면에서든 그만둘 수 있고, 사람에게 이어지는 길이 가까이 있게 합니다.
+     6) 고를 것을 늘리기보다 묶습니다. 고를 것이 여럿이면, 고른 것마다 다음 화면의 말과 고를 것이 서로 달라야 합니다.
+        몸과 마음에 관한 정보는 공공기관 안내에 있는 것만 씁니다(출처는 그 장면 위에 적어 둡니다).
      ※ safety · safe_yes · safe_hard · help_heavy 의 문장은 센터 검수 전까지 고치지 않기로 한 문장입니다.
 
    화면(장면) 하나의 모양
      이름: {
        bg: 배경색 (home 복숭아 · calm 연두 · blue 하늘 · warm 노랑 · end 연한 크림)
-       step: 위쪽 진행 표시 위치 (0~6)
+       step: 위쪽 진행 표시 위치 (0~5)
        lines: 구름이가 한 문장씩 하는 말
        choices: 고를 수 있는 답
          { t: 버튼 글자, go: 다음 장면 이름, pre: [다음 장면 앞에 먼저 하는 말(이어 주는 말)] }
          { t: 버튼 글자, href: 이동할 주소 }  ← 다른 화면으로 가는 버튼
-         offer: ["breath", "ground"] ← 이 답을 고른 사람에게 want 장면에서 권할 쉼 두 가지(장면 이름)
+         offer: ["breath", "ground"] ← 이 답을 고른 사람에게 want 장면에서 권할 쉼(장면 이름). 앞에서부터, 아직 하지 않은 것 두 가지만 보입니다
          pick: true                  ← 앞에서 권한 쉼(offer)일 때만 보이는 답
          ifSeen: ["장면 이름"]        ← 이 대화에서 그 장면을 지나온 경우에만 보이는 답
          unlessSeen: ["장면 이름"]    ← 그 장면을 지나오지 않은 경우에만 보이는 답
          preApply: ["…"]             ← 상담 신청 버튼이 켜져 있을 때만 덧붙이는 말
+         first: ["suicide-109"]      ← 다음 장면의 연락처 목록에서 맨 위에 펼쳐 보여 줄 곳(이 답에 맞는 곳). "apply"는 문자 신청 줄
+         text: true                  ← 그때 문자 버튼을 전화 버튼보다 먼저 보여 줌
          now: true / ret: "장면"      ← 소리를 묻지 않고 바로 시작 / 연습이 끝나면 이 장면으로 돌아옴
      }
    type: "help"     → 연락처를 애니메이션 없이 바로 보여 주는 장면 (order: 번호 순서, e119: false 면 119 줄 숨김)
+                       fold: true 면 명단 한 줄로 접어 둠 / open: true 면 처음부터 펼쳐 둠 / say: 펼쳤을 때 맨 위에 나올 한 줄
+                       pair: true 면 마지막 두 답을 한 줄에 나란히
    mini: "제목"      → 답 위에 작은 연락처 줄을 함께 보여 줌
    type: "practice" → 쉼 장면. intro를 먼저 말하고 '소리와 함께 / 소리 없이'를 고르면 시작합니다.
                        next: 끝까지 했을 때 갈 장면, quit: "그만할게요"를 눌렀을 때 갈 장면
@@ -36,7 +42,7 @@
    연락처 번호와 설명은 이 파일이 아니라 shared/config.js 에서 고칩니다. */
 window.CHAT = {
   start: "start",
-  steps: 6,
+  steps: 5,
   offer: ["breath", "ground"], /* 앞에서 고른 마음이 없을 때 권하는 쉼 */
   nodes: {
 
@@ -133,7 +139,8 @@ window.CHAT = {
       ]
     },
 
-    /* ---------- 2. 요즘 모습 고르기 ---------- */
+    /* ---------- 2. 요즘 모습 고르기 ----------
+       비슷한 것끼리 묶어 다섯 가지만 둡니다. 고른 것마다 바로 다음 화면이 서로 다릅니다. */
     mood: {
       bg: "home", step: 1,
       lines: [
@@ -141,57 +148,88 @@ window.CHAT = {
         "딱 맞지 않아도 괜찮아요."
       ],
       choices: [
-        { t: "걱정이 안 멈춰요", go: "why", offer: ["name_ask", "breath"], pre: ["같은 걱정이 자꾸 돌아오면, 쉬는 시간에도 쉰 것 같지 않죠."] },
-        { t: "기분이 자꾸 가라앉아요", go: "why", offer: ["friend", "small"], pre: ["그런 날이 이어지면, 씻고 밥 먹는 일도 큰일처럼 느껴질 때가 있어요."] },
-        { t: "작은 일에도 화가 나요", go: "want", offer: ["breath", "ground"], pre: ["힘든 일이 겹치면 작은 일에도 화가 먼저 나요.", "흔히 있는 일이에요."] },
-        { t: "잠을 잘 못 자요", go: "want", offer: ["breath", "ground"], pre: ["잠이 모자라면 별것 아닌 일도 크게 느껴지기 쉬워요."] },
-        { t: "지치고 기운이 없어요", go: "want", offer: ["small", "breath"], pre: ["쉬어도 쉰 것 같지 않은 날이 있어요."] },
-        { t: "초조하고 안절부절못해요", go: "want", offer: ["ground", "breath"], pre: ["앉아 있어도 몸은 계속 뛰고 있는 것 같을 때가 있어요."] },
+        { t: "자꾸 걱정되거나 화가 나요", go: "m_tense", offer: ["ground", "name_ask", "breath"] },
+        { t: "기분이 가라앉고 기운이 없어요", go: "m_low", offer: ["small", "friend", "breath"] },
+        { t: "잠을 잘 못 자요", go: "m_sleep", offer: ["breath", "ground"] },
         /* 희망이 없다고 답하면 안전 확인으로 이어집니다(이미 안전 확인을 지나온 사람에게는 보이지 않음) */
         { t: "희망이 없게 느껴져요", go: "safety", unlessSeen: ["safety"] },
         { t: "딱 집어 말하기 어려워요", go: "want", offer: ["ground", "breath"], pre: ["말로 잘 안 나오는 날도 있어요. 그대로 두셔도 돼요."] }
       ]
     },
 
-    /* 2-1. 무슨 일인지 (말하지 않아도 됨) */
-    why: {
-      bg: "home", step: 2,
+    /* 2-1. 걱정 · 화 · 초조함: 몸부터 가라앉히기, 돈 걱정이면 129
+       근거: 국가정신건강정보포털 범불안장애(초조함, 짜증, 근육 긴장이 함께 나타남) https://www.mentalhealth.go.kr/portal/disease/diseaseDetail.do?dissId=34
+             NHS 화(근육 긴장, 주먹 쥐기) https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/anger/ */
+    m_tense: {
+      bg: "blue", step: 2,
       lines: [
-        "무슨 일 때문인지 여쭤봐도 될까요?",
-        "말하고 싶지 않으면 넘어가도 돼요."
+        "걱정이나 화가 이어지면, 어깨나 손에 힘이 들어가 있을 때가 있어요.",
+        "생각을 멈추기 어려우면, 몸부터 가라앉혀도 돼요."
       ],
       choices: [
-        { t: "일", go: "want", pre: ["일로 힘들면, 집에 와서도 머리는 계속 일하고 있을 때가 있어요."] },
-        { t: "가족", go: "want", pre: ["가까운 사이라서 말 꺼내기가 더 어려울 때가 있어요."] },
-        { t: "건강", go: "want", pre: ["몸이 아프면 늘 하던 일 하나하나가 힘들어지죠."] },
-        { t: "돈", go: "money" },
-        { t: "사람 관계", go: "want", pre: ["누가 한 말 한마디가 며칠씩 남을 때도 있어요."] },
-        { t: "특별한 일은 없어요", go: "want", pre: ["특별한 일이 없어도 마음이 무거울 때가 있어요."] },
-        { t: "말하고 싶지 않아요", go: "want", pre: ["네, 말하지 않으셔도 돼요."] }
+        { t: "몸 가라앉히기 (1분)", go: "ground" },
+        { t: "걱정에 이름 붙이기", go: "name_ask" },
+        { t: "생활비나 병원비가 걱정이에요", go: "money" },
+        { t: "사람과 이야기하고 싶어요", go: "people" },
+        { t: "여기까지 할게요", go: "end" }
       ]
     },
 
-    /* 2-2. 돈 문제: 쉼보다 먼저 실제로 물어볼 곳을 알려 줍니다 */
+    /* 2-2. 가라앉음 · 기운 없음: 작은 일 하나, 2주 기준
+       근거: 국가정신건강정보포털 우울(2주 이상 이어지면 치료) https://www.mentalhealth.go.kr/portal/disease/diseaseDetail.do?dissId=38
+             질병관리청 국가건강정보포털 우울감 https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6788 */
+    m_low: {
+      bg: "home", step: 2,
+      lines: [
+        "그런 날이 이어지면, 씻고 밥 먹는 일도 큰일처럼 느껴질 때가 있어요.",
+        "오늘은 하나만 챙겨도 괜찮아요.",
+        "2주 넘게 이어지고 있다면, 상담을 받아 봐도 좋은 때예요."
+      ],
+      choices: [
+        { t: "오늘 할 작은 일 하나 고르기", go: "small" },
+        { t: "나에게 한마디 해 주기", go: "friend" },
+        { t: "사람과 이야기하고 싶어요", go: "people" },
+        { t: "여기까지 할게요", go: "end" }
+      ]
+    },
+
+    /* 2-3. 잠: 오늘 밤에 해 볼 수 있는 것 한 가지
+       근거: 국가정신건강정보포털 수면(20분 안에 잠이 오지 않으면 잠자리에서 나오기) https://www.mentalhealth.go.kr/portal/disease/diseaseDetail.do?dissId=32 */
+    m_sleep: {
+      bg: "calm", step: 2,
+      lines: [
+        "20분이 지나도 잠이 안 오면, 작은 불을 켜고 앉아 있다가 졸릴 때 다시 누워도 돼요.",
+        "몇 주째 이어지고 있다면, 잠 이야기만으로도 상담을 받을 수 있어요."
+      ],
+      choices: [
+        { t: "숨 고르기 (1분)", go: "breath" },
+        { t: "아무것도 안 하고 1분 쉴래요", go: "quiet" },
+        { t: "사람과 이야기하고 싶어요", go: "people" },
+        { t: "여기까지 할게요", go: "end" }
+      ]
+    },
+
+    /* 2-4. 돈 문제: 쉼보다 먼저 실제로 물어볼 곳을 알려 줍니다 */
     money: {
-      type: "help", bg: "home", step: 2, e119: false,
+      type: "help", bg: "home", step: 2, e119: false, pair: true,
       order: ["welfare-129"],
       lines: [
         "돈 걱정은 밤에 혼자 있을 때 더 커지기도 해요.",
         "생활비나 병원비가 급하면, 받을 수 있는 지원이 있는지 물어볼 수 있어요."
       ],
       choices: [
-        { t: "조금 쉬고 싶어요", go: "want" },
         { t: "마음 이야기를 하고 싶어요", go: "people" },
+        { t: "조금 쉬고 싶어요", go: "want" },
         { t: "여기까지 할게요", go: "end" }
       ]
     },
 
     /* ---------- 3. 지금 어떻게 하고 싶은지: 시키지 않고 고르게 합니다 ---------- */
     want: {
-      bg: "home", step: 3,
+      bg: "home", step: 2,
       lines: ["지금은 어떻게 하는 게 좋으세요?"],
       choices: [
-        { t: "아무것도 안 하고 1분 쉴래요", go: "quiet" },
+        { t: "아무것도 안 하고 1분 쉴래요", go: "quiet", unlessSeen: ["quiet"] },
         { t: "숨 고르기 (1분)", go: "breath", pick: true },
         { t: "몸 가라앉히기 (1분)", go: "ground", pick: true },
         { t: "걱정에 이름 붙이기", go: "name_ask", pick: true },
@@ -204,7 +242,7 @@ window.CHAT = {
 
     /* ---------- 4. 쉼: 한 번에 하나만 ---------- */
     quiet: {
-      type: "practice", kind: "quiet", bg: "calm", step: 4, name: "아무것도 안 하고 1분", next: "after", quit: "rest",
+      type: "practice", kind: "quiet", bg: "calm", step: 3, name: "아무것도 안 하고 1분", next: "after", quit: "rest",
       intro: ["좋아요. 1분 동안 아무것도 안 하셔도 돼요."],
       steps: [
         { t: "아무것도 안 하셔도 돼요.", w: 16 },
@@ -214,7 +252,7 @@ window.CHAT = {
     },
 
     breath: {
-      type: "practice", kind: "breath", bg: "calm", step: 4, name: "숨 고르기", next: "after", quit: "rest",
+      type: "practice", kind: "breath", bg: "calm", step: 3, name: "숨 고르기", next: "after", quit: "rest",
       inS: 3, outS: 3, sec: 60,
       intro: [
         "3초 들이쉬고 3초 내쉬는 걸 1분 동안 같이 할게요.",
@@ -223,7 +261,7 @@ window.CHAT = {
     },
 
     ground: {
-      type: "practice", bg: "calm", step: 4, name: "몸 가라앉히기", next: "after", quit: "rest",
+      type: "practice", bg: "calm", step: 3, name: "몸 가라앉히기", next: "after", quit: "rest",
       intro: [
         "발바닥, 보이는 것, 들리는 소리를 하나씩 짚어 볼게요.",
         "1분쯤 걸리고, 언제든 멈출 수 있어요."
@@ -239,7 +277,7 @@ window.CHAT = {
 
     /* 걱정에 이름 붙이기 */
     name_ask: {
-      bg: "blue", step: 4,
+      bg: "blue", step: 3,
       lines: ["머릿속에 제일 자주 떠오르는 건 어느 쪽인가요?"],
       choices: [
         { t: "앞으로 생길 일", go: "name_say", pre: ["그 생각이 또 떠오르면, 속으로 이렇게 말해 볼 수 있어요.", "“아, 내가 또 앞일을 걱정하고 있구나.”"] },
@@ -250,7 +288,7 @@ window.CHAT = {
     },
 
     name_say: {
-      bg: "blue", step: 4,
+      bg: "blue", step: 3,
       lines: [
         "생각을 없애려는 말은 아니에요.",
         "그 생각을 하는 중이라는 걸 알아차리면, 조금 덜 끌려갈 수 있어요."
@@ -263,22 +301,22 @@ window.CHAT = {
 
     /* 나에게 한마디 해 주기 */
     friend: {
-      bg: "blue", step: 4,
+      bg: "blue", step: 3,
       lines: [
         "친한 친구가 오늘 나와 똑같은 하루를 보냈다면,",
         "뭐라고 말해 주고 싶으세요?"
       ],
       choices: [
-        { t: "“고생했어.”", go: "friend_say" },
-        { t: "“네 탓만은 아니야.”", go: "friend_say" },
-        { t: "“오늘은 좀 쉬어.”", go: "friend_say" },
-        { t: "“내가 옆에 있을게.”", go: "friend_say" },
+        { t: "“고생했어.”", go: "friend_say", pre: ["“고생했어.”"] },
+        { t: "“네 탓만은 아니야.”", go: "friend_say", pre: ["“네 탓만은 아니야.”"] },
+        { t: "“오늘은 좀 쉬어.”", go: "friend_say", pre: ["“오늘은 좀 쉬어.”"] },
+        { t: "“내가 옆에 있을게.”", go: "friend_say", pre: ["“내가 옆에 있을게.”"] },
         { t: "잘 떠오르지 않아요", go: "more", pre: ["안 떠오르는 날도 있어요. 그대로 두셔도 돼요."] }
       ]
     },
 
     friend_say: {
-      bg: "blue", step: 4,
+      bg: "blue", step: 3,
       lines: [
         "그 말, 오늘은 나한테도 해 줘도 돼요.",
         "친구에게는 해 주면서 나에게는 잘 안 하게 되는 말이거든요."
@@ -291,7 +329,7 @@ window.CHAT = {
 
     /* 오늘 할 작은 일 하나 고르기 */
     small: {
-      bg: "home", step: 4,
+      bg: "home", step: 3,
       lines: ["오늘 남은 시간에 하나만 챙긴다면, 뭐가 좋을까요?"],
       choices: [
         { t: "따뜻한 물 한 잔", go: "end", pre: ["좋아요. 컵을 두 손으로 감싸면 손부터 따뜻해져요."] },
@@ -304,7 +342,7 @@ window.CHAT = {
 
     /* ---------- 5. 한 가지를 마친 뒤 ---------- */
     after: {
-      bg: "end", step: 5,
+      bg: "end", step: 4,
       lines: ["지금은 좀 어떠세요?"],
       choices: [
         { t: "조금 나아요", go: "end", pre: ["다행이에요."] },
@@ -314,7 +352,7 @@ window.CHAT = {
     },
 
     more: {
-      bg: "end", step: 5,
+      bg: "end", step: 4,
       lines: ["조금 더 있다 가셔도 되고, 여기서 마쳐도 돼요."],
       choices: [
         { t: "다른 걸 해 볼래요", go: "want" },
@@ -325,7 +363,7 @@ window.CHAT = {
 
     /* 쉼을 하다가 "그만할게요"를 눌렀을 때 */
     rest: {
-      bg: "calm", step: 5,
+      bg: "calm", step: 4,
       lines: [
         "네, 여기서 멈출게요.",
         "잘 안 맞는 날도 있어요."
@@ -339,7 +377,7 @@ window.CHAT = {
 
     /* "더 무거워졌어요" (문장은 센터 검수 전까지 그대로 둡니다) */
     help_heavy: {
-      type: "help", bg: "warm", step: 5,
+      type: "help", bg: "warm", step: 4, fold: true, open: true,
       lines: [
         "마음이 더 무거워졌다면, 혼자 견디지 않아도 돼요.",
         "아래에서 도움받을 곳을 바로 찾을 수 있어요."
@@ -352,12 +390,10 @@ window.CHAT = {
 
     /* ---------- 6. 사람과 이야기하기 ---------- */
     people: {
-      type: "help", bg: "end", step: 5, track: "사람과 이야기하기까지 옴",
+      type: "help", bg: "end", step: 4, track: "사람과 이야기하기까지 옴", fold: true, pair: true,
       order: ["center", "crisis-1577", "suicide-109"],
-      lines: [
-        "말이 편하면 전화로, 말이 어려우면 글로 할 수 있어요.",
-        "첫마디는 이렇게만 해도 돼요. “요즘 마음이 힘들어서 연락했어요.”"
-      ],
+      lines: ["말이 편하면 전화로, 말이 어려우면 글로 할 수 있어요."],
+      say: "첫마디는 이렇게만 해도 돼요. “요즘 마음이 힘들어서 연락했어요.”",
       choices: [
         { t: "연락하기가 망설여져요", go: "hesitate", unlessSeen: ["hesitate"] },
         { t: "조금 쉬고 싶어요", go: "want" },
@@ -366,23 +402,23 @@ window.CHAT = {
     },
 
     hesitate: {
-      bg: "home", step: 5,
+      bg: "home", step: 4,
       lines: [
         "망설여질 수 있어요.",
         "어떤 점이 가장 걸리세요?"
       ],
       choices: [
-        { t: "이 정도로 연락해도 되나 싶어요", go: "reach", pre: ["네, 이 정도로도 괜찮아요.", "잠이 잘 안 오고 기운이 없는 정도로도 상담을 받을 수 있어요."] },
-        { t: "무슨 말을 할지 모르겠어요", go: "reach", pre: ["정리해서 말하지 않아도 돼요.", "“요즘 마음이 힘들어서 연락했어요.” 이 한마디로 시작할 수 있어요."] },
-        { t: "누가 알게 될까 걱정돼요", go: "reach", pre: ["109는 이름을 말하지 않고 이야기할 수 있어요."], preApply: ["센터에 문자로 신청할 때는 ‘센터 이름 없이 연락해 주세요’를 고를 수 있어요."] },
-        { t: "통화가 부담스러워요", go: "reach", pre: ["글로도 이야기할 수 있어요.", "109는 문자로도 받아요."], preApply: ["센터에는 문자로 신청을 남기면, 센터에서 먼저 연락드려요."] },
+        { t: "이 정도로 연락해도 되나 싶어요", go: "reach", first: ["center"], pre: ["네, 이 정도로도 괜찮아요.", "잠이 잘 안 오고 기운이 없는 정도로도 상담을 받을 수 있어요."] },
+        { t: "무슨 말을 할지 모르겠어요", go: "reach", first: ["center"], pre: ["정리해서 말하지 않아도 돼요.", "“요즘 마음이 힘들어서 연락했어요.” 이 한마디로 시작할 수 있어요."] },
+        { t: "누가 알게 될까 걱정돼요", go: "reach", first: ["suicide-109"], pre: ["109는 이름을 말하지 않고 이야기할 수 있어요."], preApply: ["센터에 문자로 신청할 때는 ‘센터 이름 없이 연락해 주세요’를 고를 수 있어요."] },
+        { t: "통화가 부담스러워요", go: "reach", first: ["apply", "suicide-109"], text: true, pre: ["글로도 이야기할 수 있어요.", "109는 문자로도 받아요."], preApply: ["센터에는 문자로 신청을 남기면, 센터에서 먼저 연락드려요."] },
         { t: "조금 더 생각해 볼래요", go: "end", pre: ["네, 지금 정하지 않으셔도 돼요."] }
       ]
     },
 
-    /* 망설이는 점에 답한 뒤 보여 주는 연락처 */
+    /* 망설이는 점에 답한 뒤 보여 주는 연락처: 명단은 접어 두고, 펼치면 고른 답에 맞는 곳(first)이 먼저 나옵니다 */
     reach: {
-      type: "help", bg: "end", step: 5, track: "사람과 이야기하기까지 옴",
+      type: "help", bg: "end", step: 4, track: "사람과 이야기하기까지 옴", fold: true, pair: true,
       order: ["center", "crisis-1577", "suicide-109"],
       lines: [],
       choices: [
@@ -393,7 +429,7 @@ window.CHAT = {
 
     /* ---------- 7. 끝인사 ---------- */
     end: {
-      bg: "end", step: 6, track: "끝인사까지 옴",
+      bg: "end", step: 5, track: "끝인사까지 옴",
       lines: [
         "오늘은 여기까지 할게요. 와 주셔서 고마워요.",
         "다음에 또 힘든 날, 1분만 쉬러 오셔도 돼요."

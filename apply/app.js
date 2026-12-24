@@ -1,4 +1,4 @@
-/* ===== 상담 신청 화면 (20261224b) =====
+/* ===== 상담 신청 화면 (20261224d) =====
    흐름: ① 적기 → ② 신청 메시지 확인 · 보낼 방법 고르기 → ③ (카카오톡·인스타그램) 붙여넣기 안내 → ④ 보냈는지 확인 → ⑤ 끝
      문자       : 받는 번호와 내용이 채워진 문자 창이 열립니다. 이용자는 보내기만 누릅니다.
      카카오톡    : 대화방 입력칸을 미리 채우는 공식 기능이 없어서, 내용을 자동으로 복사한 뒤 센터 채널 대화방을 엽니다.
@@ -20,10 +20,8 @@
   var inApp = /KAKAOTALK/i.test(UA) ? "카카오톡" : /Instagram/i.test(UA) ? "인스타그램" : /NAVER\(inapp/i.test(UA) ? "네이버" :
     /FBAN|FBAV/i.test(UA) ? "페이스북" : /\bLine\//i.test(UA) ? "라인" : /BAND\//i.test(UA) ? "밴드" : "";
 
-  /* ---------- 받는 곳 (주소를 통째로 넣어도 아이디만 골라 씁니다) ---------- */
-  var SMS_NUM = String(TO.SMS_NUMBER || "").replace(/[^0-9+]/g, "");
-  var KAKAO_ID = String(TO.KAKAO_CHANNEL_ID || "").trim().replace(/^https?:\/\/pf\.kakao\.com\//i, "").replace(/[/?#].*$/, "");
-  var INSTA_ID = String(TO.INSTAGRAM_ID || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?#].*$/, "");
+  /* ---------- 받는 곳: shared/config.js 의 APPLY 를 shared/common.js 가 읽어 둔 값 ---------- */
+  var SMS_NUM = C.applyTo.sms, KAKAO_ID = C.applyTo.kakao, INSTA_ID = C.applyTo.instagram;
   var IOS_JOIN = ["&", "?", "?&", ";"].indexOf(A.SMS_IOS_JOIN) >= 0 ? A.SMS_IOS_JOIN : "&";
   var NOTE_MAX = Math.max(20, Number(A.NOTE_MAX) || 150);
   var CENTER_TEL = (function () {
@@ -185,6 +183,19 @@
       '<div class="chips ' + (cls || "") + '">' + chipsHtml + "</div>" + err(k) + "</fieldset>";
   }
 
+  /* 시안을 여는 담당자에게만 보이는 안내(실제 사이트의 이용자에게는 보이지 않습니다)
+       받는 곳이 비어 있을 때 : 시험 모드라는 것과, 어디를 채우면 작동하는지
+       받는 곳을 적었을 때   : 내 컴퓨터에서 열면 '받는 곳'이 적은 대로 보여, 올리기 전에 눈으로 확인할 수 있습니다 */
+  function testNote() {
+    if (C.applyReady && !C.local) return "";
+    var bad = C.applyBad.map(function (b) { return "<li>" + esc(b.name) + " ‘" + esc(b.value) + "’을(를) 알아볼 수 없어요. " + esc(b.tip) + "</li>"; }).join("");
+    if (!C.applyReady) return '<div class="testnote"><p><b>시험 모드</b> · ' + (bad ? "받는 곳을 다시 확인해 주세요." : "받는 곳이 비어 있어, 보내도 센터로 가지 않아요.") + "</p>" + (bad ? "<ul>" + bad + "</ul>" : "") +
+      "<p>shared/config.js 맨 위 <b>APPLY</b>에 센터 번호를 적으면 바로 작동해요.</p></div>";
+    var to = [SMS_NUM && "문자 " + TO.SMS_NUMBER, KAKAO_ID && "카카오톡 " + KAKAO_ID, INSTA_ID && "인스타그램 " + INSTA_ID].filter(Boolean);
+    return '<div class="testnote ok"><p><b>받는 곳</b> · ' + esc(to.join(", ")) + "</p>" + (bad ? "<ul>" + bad + "</ul>" : "") +
+      "<p>이 안내는 내 컴퓨터에서 열었을 때만 보여요.</p></div>";
+  }
+
   /* ---------- ① 적기 ---------- */
   function viewWrite() {
     var f = "";
@@ -206,7 +217,7 @@
       '<p class="vh" id="formAlert" role="alert"></p>' +
       '<button type="submit" class="btn act wide big">신청 메시지 만들기</button>';
 
-    return steps(1) +
+    return testNote() + steps(1) +
       (URGENT ? '<section class="r-help crisis">' + C.helpHtml({
         title: "지금 많이 힘들다면 신청보다 전화가 먼저예요",
         lead: "신청은 센터가 근무 시간에 확인해요. 지금 바로 이야기가 필요하면 아래 번호로 연락해 주세요.",
@@ -229,7 +240,7 @@
     return '<button type="button" class="mcard" data-m="' + k + '">' + inner + "</button>";
   }
   function viewCheck() {
-    return steps(2) +
+    return testNote() + steps(2) +
       '<section class="panel"><h2 class="ptitle" tabindex="-1">이렇게 보낼게요</h2>' +
       '<p class="plead">적어 주신 내용으로 신청 메시지를 만들었어요.</p>' +
       '<div class="msgbox" id="msg">' + esc(buildMessage()) + "</div>" +
